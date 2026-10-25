@@ -1,0 +1,4 @@
+evdev>=1.6.0
+dbus-python>=1.2.16
+pygame>=2.1.0
+PyGObject>=3.40.0

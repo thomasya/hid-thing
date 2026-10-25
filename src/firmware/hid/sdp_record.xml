@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<record>
+  <!-- ServiceClassIDList: Human Interface Device (0x1124) -->
+  <attribute id="0x0001">
+    <sequence>
+      <uuid value="0x1124" />
+    </sequence>
+  </attribute>
+
+  <!-- ProtocolDescriptorList: L2CAP PSM 17 (0x0011 Control) -->
+  <attribute id="0x0004">
+    <sequence>
+      <sequence>
+        <uuid value="0x0100" />
+        <uint16 value="0x0011" />
+      </sequence>
+      <sequence>
+        <uuid value="0x0011" />
+      </sequence>
+    </sequence>
+  </attribute>
+
+  <!-- AdditionalProtocolDescriptorList: L2CAP PSM 19 (0x0013 Interrupt) -->
+  <attribute id="0x000d">
+    <sequence>
+      <sequence>
+        <sequence>
+          <uuid value="0x0100" />
+          <uint16 value="0x0013" />
+        </sequence>
+        <sequence>
+          <uuid value="0x0011" />
+        </sequence>
+      </sequence>
+    </sequence>
+  </attribute>
+
+  <attribute id="0x0100">
+    <text value="CarThing-HID" />
+  </attribute>
+  <attribute id="0x0101">
+    <text value="Spotify Car Thing Bluetooth Mouse &amp; Keyboard" />
+  </attribute>
+  <attribute id="0x0102">
+    <text value="ThingLabs" />
+  </attribute>
+
+  <!-- HIDDeviceReleaseNumber (v1.1.1) -->
+  <attribute id="0x0200">
+    <uint16 value="0x0111" />
+  </attribute>
+
+  <!-- HIDParserVersion -->
+  <attribute id="0x0201">
+    <uint16 value="0x0111" />
+  </attribute>
+
+  <!-- HIDDeviceSubclass: Combo Keyboard & Mouse (0xc0) -->
+  <attribute id="0x0202">
+    <uint8 value="0xc0" />
+  </attribute>
+
+  <!-- HIDCountryCode: Not Supported (0x00) -->
+  <attribute id="0x0203">
+    <uint8 value="0x00" />
+  </attribute>
+
+  <!-- HIDVirtualCable -->
+  <attribute id="0x0204">
+    <boolean value="true" />
+  </attribute>
+
+  <!-- HIDReconnectInitiate -->
+  <attribute id="0x0205">
+    <boolean value="true" />
+  </attribute>
+
+  <!-- HIDDescriptorList (Report Descriptor) -->
+  <attribute id="0x0206">
+    <sequence>
+      <sequence>
+        <uint8 value="0x22" />
+        <!--
+          Composite HID Descriptor:
+          Report ID 1: Keyboard (63 bytes)
+          Report ID 2: Mouse (54 bytes)
+          Report ID 3: Consumer Media (25 bytes)
+        -->
+        <text value="05010906a1018501050719e029e71500250175019508810295017508810195067508150025650507190029658100c005010902a10185020901a1000509190129031500250175019503810275059501810105010930093109381581257f750895038106c0c0050c0901a1018503150026ff0319002a0004751095018100c0" />
+      </sequence>
+    </sequence>
+  </attribute>
+
+  <!-- HIDProfileVersion -->
+  <attribute id="0x020b">
+    <uint16 value="0x0100" />
+  </attribute>
+  <!-- HIDSupervisionTimeout (5 seconds) -->
+  <attribute id="0x020c">
+    <uint16 value="0x0c80" />
+  </attribute>
+  <!-- HIDNormallyConnectable -->
+  <attribute id="0x020d">
+    <boolean value="true" />
+  </attribute>
+  <!-- HIDBootDevice -->
+  <attribute id="0x020e">
+    <boolean value="true" />
+  </attribute>
+</record>
