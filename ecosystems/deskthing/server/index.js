@@ -157,12 +157,29 @@ export function applyDeskThingSettings(settings, log = console.log) {
 export const DeskThing = {
   _toServer: null,
   _keepAlive: null,
+  _checking: false,
+
+  _ensureRunning() {
+    if (this._checking) return;
+    this._checking = true;
+    try {
+      if (!hasConnectedDevice()) return;
+      const running = runAdb(["shell", `ps | grep '[r]un_hid.py.*ws-ipc' || true`], 5000);
+      if (!running) {
+        deployAndStartDaemon();
+      }
+    } catch (err) {
+      console.error("[carthing-hid] Watchdog notice:", err && err.message ? err.message : err);
+    } finally {
+      this._checking = false;
+    }
+  },
 
   start(context = {}) {
     this._toServer = typeof context.toServer === "function" ? context.toServer : null;
     if (!this._keepAlive) {
-      // Keep the Node worker alive until DeskThing calls stop() or purge()
-      this._keepAlive = setInterval(() => {}, 60000);
+      // Keep the Node worker alive and auto-restart the on-device daemon if the Car Thing reboots/replugs
+      this._keepAlive = setInterval(() => this._ensureRunning(), 10000);
     }
     try {
       if (this._toServer) {
