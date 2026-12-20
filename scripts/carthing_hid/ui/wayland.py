@@ -21,7 +21,7 @@ class WaylandUI:
     BUF_W = 800
     BUF_H = 480
 
-    def __init__(self, runtime_dir="/run/wayland"):
+    def __init__(self, runtime_dir="/run/wayland", device_name="Car Thing HID", enabled_modes=None, button_cfg=None):
         self.runtime_dir = runtime_dir
         self.sock = None
         self.shm_fd = None
@@ -37,9 +37,11 @@ class WaylandUI:
         self.canvas = None
 
         # UI state
-        self.mode = MODE_VERTICAL_PAD
+        self.enabled_modes = enabled_modes or [MODE_VERTICAL_PAD, MODE_HORIZONTAL_PAD, "horizontal"]
+        self.button_cfg = button_cfg or {}
+        self.mode = self.enabled_modes[0]
         self.connected = False
-        self.device_name = "Car Thing HID"
+        self.device_name = device_name
         self.host_mac = ""
         self.host_name = ""
         self.action_text = ""
@@ -300,7 +302,9 @@ class WaylandUI:
             render_trackpad_view(
                 self.canvas,
                 self.device_name,
-                mode == MODE_VERTICAL_PAD,
+                mode,
+                self.enabled_modes,
+                self.button_cfg.get("trackpad", {}),
                 connected,
                 host_name,
                 action_text,
@@ -315,6 +319,8 @@ class WaylandUI:
             render_keyboard_view(
                 self.canvas,
                 self.device_name,
+                self.enabled_modes,
+                self.button_cfg.get("keyboard", {}),
                 connected,
                 host_name,
                 action_text,

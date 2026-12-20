@@ -126,9 +126,17 @@ def build_hid_sdp_record():
 class BluetoothHIDServer:
     """Manages BlueZ daemon, SDP HID profile, pairing agent, L2CAP links, and HID reports."""
 
-    def __init__(self, adapter="hci0", base_dir="/var/lib/carthing-hid", on_state_change=None, get_mode=None):
+    def __init__(
+        self,
+        adapter="hci0",
+        base_dir="/var/lib/carthing-hid",
+        device_name="Car Thing HID",
+        on_state_change=None,
+        get_mode=None,
+    ):
         self.adapter = adapter
         self.base_dir = base_dir
+        self.device_name = device_name
         self.on_state_change = on_state_change or (lambda **kwargs: None)
         self.get_mode = get_mode or (lambda: "vertical_dial_top")
         self.running = True
@@ -183,14 +191,14 @@ class BluetoothHIDServer:
             for sf in settings_files:
                 try:
                     with open(sf, "w") as f:
-                        f.write("[General]\nDiscoverable=true\nAlias=Car Thing HID\n")
+                        f.write(f"[General]\nDiscoverable=true\nAlias={self.device_name}\n")
                 except Exception:
                     pass
             if not settings_files and adapter_mac:
                 adapter_dir = f"/var/lib/bluetooth/{adapter_mac}"
                 os.makedirs(adapter_dir, exist_ok=True)
                 with open(f"{adapter_dir}/settings", "w") as f:
-                    f.write("[General]\nDiscoverable=true\nAlias=Car Thing HID\n")
+                    f.write(f"[General]\nDiscoverable=true\nAlias={self.device_name}\n")
         except Exception as e:
             print(f"      [!] Settings update: {e}", flush=True)
 

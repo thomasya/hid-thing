@@ -22,6 +22,7 @@ Write-Host "[1/4] Pushing HID controller package and Cairo UI to /var/lib/carthi
 adb shell "rm -rf /var/lib/carthing-hid/carthing_hid /var/lib/carthing-hid/hid_ui.py && mkdir -p /var/lib/carthing-hid"
 adb push .\scripts\run_hid.py /var/lib/carthing-hid/run_hid.py
 adb push .\scripts\carthing_hid /var/lib/carthing-hid/carthing_hid
+adb push .\config.json /var/lib/carthing-hid/config.json
 adb shell "chmod +x /var/lib/carthing-hid/run_hid.py"
 
 # 3. Push and run Spotify removal script

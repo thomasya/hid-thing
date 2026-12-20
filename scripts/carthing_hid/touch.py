@@ -24,9 +24,12 @@ class TouchEngine:
 
     def __init__(self, controller):
         self.ctrl = controller
-        self.sens_x = 1.3
-        self.sens_y = 1.3
-        self.deadzone_px = 1
+        tp_cfg = controller.config.get("touchpad", {})
+        self.sens_x = float(tp_cfg.get("sensitivity_x", 1.3))
+        self.sens_y = float(tp_cfg.get("sensitivity_y", 1.3))
+        self.deadzone_px = int(tp_cfg.get("deadzone_px", 1))
+        self.pinch_step_px = max(4.0, float(tp_cfg.get("pinch_step_px", 18.0)))
+        self.scroll_step_px = max(4.0, float(tp_cfg.get("scroll_step_px", 20.0)))
 
         # Single-finger state
         self.active = False
@@ -202,16 +205,16 @@ class TouchEngine:
 
         if self.two_finger_gesture == "pinch":
             self.two_finger_zoom_acc += ddist
-            while abs(self.two_finger_zoom_acc) >= 18.0:
+            while abs(self.two_finger_zoom_acc) >= self.pinch_step_px:
                 step = 1 if self.two_finger_zoom_acc > 0 else -1
-                self.two_finger_zoom_acc -= 18.0 * step
+                self.two_finger_zoom_acc -= self.pinch_step_px * step
                 print(f"[*] [2-Finger Pinch] -> {'ZOOM IN' if step > 0 else 'ZOOM OUT'}")
                 self.ctrl.bt.send_ctrl_wheel(step)
         elif self.two_finger_gesture == "scroll":
             self.two_finger_scroll_acc += dmy
-            while abs(self.two_finger_scroll_acc) >= 20.0:
+            while abs(self.two_finger_scroll_acc) >= self.scroll_step_px:
                 step = 1 if self.two_finger_scroll_acc > 0 else -1
-                self.two_finger_scroll_acc -= 20.0 * step
+                self.two_finger_scroll_acc -= self.scroll_step_px * step
                 print(f"[*] [2-Finger Scroll] -> {'UP' if step > 0 else 'DOWN'}")
                 self.ctrl.bt.send_mouse(buttons=0, dx=0, dy=0, wheel=step)
 

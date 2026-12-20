@@ -67,6 +67,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 ```text
 ├── README.md                        # Project overview, quickstart & controls
+├── config.json                      # User configuration (modes, sensitivity, button mappings)
 ├── pyproject.toml                   # Ruff lint & format configuration
 ├── .github/workflows/
 │   ├── ci.yml                       # Auto-format & Python lint on push / PR
@@ -80,6 +81,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
     ├── remove_spotify.sh            # Standalone script to strip stock Spotify services
     └── carthing_hid/
         ├── __init__.py              # Package version (APP_VERSION)
+        ├── config.py                # JSON config loader, mode selection & action parser
         ├── constants.py             # Device nodes, evdev, Bluetooth & HID constants
         ├── bluetooth.py             # Stock BlueZ 5.49, SDP, agent, L2CAP & HID reports
         ├── keyboard.py              # QWERTY/123 layout, hitboxes & modifier state machine
@@ -141,12 +143,25 @@ This script automatically:
 
 ---
 
+## Configuration (`config.json`)
+
+Edit [config.json](config.json) (deployed to `/var/lib/carthing-hid/config.json`) to customize:
+- **`modes`**: Enable or disable each mode with `true` / `false` (`"vertical_touchpad"`, `"horizontal_touchpad"`, `"keyboard"`). The first enabled mode is the startup mode, and the Back button cycles through enabled modes in order.
+- **`touchpad`**: Adjust `sensitivity_x`, `sensitivity_y`, `deadzone_px`, `reverse_dial_scroll`, `pinch_step_px`, and `scroll_step_px`.
+- **`buttons`**: Remap `preset1`–`preset4`, `side`, and `dial_press` separately for `trackpad` and `keyboard` modes (including `shift_label`/`shift_action`). Supported actions include `mouse_left`, `mouse_right`, `mouse_middle`, `smart_esc_back`, `vol_up`, `vol_down`, `mute`, `play_pause`, `next_track`, `prev_track`, `ac_back`, `ac_home`, key combos like `ctrl+c` / `alt+tab` / `win+d` / `f1`–`f12`, or `none`.
+- **`device_name`**: Customize the Bluetooth display name (default `"Car Thing HID"`).
+
+After editing `config.json` on your PC, push it and restart the service:
+```powershell
+adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && supervisorctl restart carthing-hid"
+```
+
+---
+
 ## TODO
 
 - [ ] **Bluetooth Device Selection Page:** Add a dedicated on-screen Bluetooth picker to view paired hosts, switch/connect to a specific device, disconnect, or forget devices.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
-- [ ] **User Configuration (`.yml`/`.json`):** Support a config file so users can customize button mappings, shortcuts, and sensitivity.
-- [ ] **Configurable Mode Selection:** Allow enabling/disabling individual modes (choose whether to cycle through all 3 modes or a subset).
 - [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
 
 ---

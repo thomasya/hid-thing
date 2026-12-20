@@ -98,7 +98,7 @@ jobs:
           cp scripts/run_hid.py scripts/install_standalone.ps1 scripts/remove_spotify.sh "${STAGE}/scripts/"
           cp -r scripts/carthing_hid "${STAGE}/scripts/"
           find "${STAGE}" -name "__pycache__" -type d -exec rm -rf {} +
-          cp README.md "${STAGE}/"
+          cp README.md config.json "${STAGE}/"
           (cd dist && zip -r "hid-thing-${VERSION}.zip" "hid-thing-${VERSION}")
 
       - name: Publish GitHub Release

@@ -8,24 +8,18 @@ import sys
 import time
 
 from .bluetooth import BluetoothHIDServer
+from .config import CONSUMER_ACTIONS, MOUSE_BUTTON_BITS, load_config, parse_key_combo
 from .constants import (
     BTN_0,
     CONSUMER_AC_BACK,
-    CONSUMER_VOL_DOWN,
-    CONSUMER_VOL_UP,
     DEV_BUTTONS,
     DEV_DIAL,
     DEV_TOUCH,
     EV_KEY,
     EV_REL,
-    HID_KEY_C,
-    HID_KEY_ENTER,
     HID_KEY_ESC,
     HID_KEY_LEFT,
     HID_KEY_RIGHT,
-    HID_KEY_V,
-    HID_KEY_Y,
-    HID_KEY_Z,
     KEY_1,
     KEY_2,
     KEY_3,
@@ -63,7 +57,6 @@ class CarThingHID:
 
     def __init__(self, adapter="hci0", base_dir=None):
         self.running = True
-        self.mode = MODE_VERTICAL_PAD
         self.held_mouse_buttons = 0
         self.fd_map = {}
         self.ui = None
@@ -71,9 +64,19 @@ class CarThingHID:
         if base_dir is None:
             base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+        print("=" * 68, flush=True)
+        print("    SPOTIFY CAR THING BLUETOOTH HID CONTROLLER", flush=True)
+        print("=" * 68, flush=True)
+
+        self.config = load_config(base_dir)
+        self.enabled_modes = self.config["enabled_modes"]
+        self.mode = self.enabled_modes[0]
+        self.reverse_dial_scroll = bool(self.config.get("touchpad", {}).get("reverse_dial_scroll", False))
+
         self.bt = BluetoothHIDServer(
             adapter=adapter,
             base_dir=base_dir,
+            device_name=self.config.get("device_name", "Car Thing HID"),
             on_state_change=self.ui_update,
             get_mode=lambda: self.mode,
         )
@@ -84,10 +87,6 @@ class CarThingHID:
             on_sync_ui=self._sync_kbd_ui,
         )
         self.touch = TouchEngine(self)
-
-        print("=" * 68, flush=True)
-        print("    SPOTIFY CAR THING BLUETOOTH HID CONTROLLER", flush=True)
-        print("=" * 68, flush=True)
 
     def ui_update(self, **kwargs):
         if self.ui:
@@ -106,11 +105,15 @@ class CarThingHID:
                 if os.path.exists("/run/wayland/wayland-0"):
                     break
                 time.sleep(0.4)
-            self.ui = WaylandUI()
+            self.ui = WaylandUI(
+                device_name=self.config.get("device_name", "Car Thing HID"),
+                enabled_modes=self.enabled_modes,
+                button_cfg=self.config.get("buttons", {}),
+            )
             if not self.ui.start():
                 self.ui = None
             else:
-                self.ui.update_state(kbd_keys=self.kbd.keys)
+                self.ui.update_state(mode=self.mode, kbd_keys=self.kbd.keys)
         except Exception as e:
             print(f"      [!] UI load notice: {e}", flush=True)
             self.ui = None
@@ -152,17 +155,18 @@ class CarThingHID:
                     print(f"      [!] Failed to open {kind} {dev_path}: {e}")
 
     def toggle_mode(self):
-        # Cycle: Vertical Trackpad -> Horizontal Trackpad -> Horizontal Keyboard -> Vertical Trackpad
-        if self.mode == MODE_VERTICAL_PAD:
-            self.mode = MODE_HORIZONTAL_PAD
-            print("\n[*] Mode switched -> HORIZONTAL TRACKPAD (Landscape 800x480)\n")
-        elif self.mode == MODE_HORIZONTAL_PAD:
-            self.mode = MODE_KEYBOARD
-            print("\n[*] Mode switched -> HORIZONTAL KEYBOARD (Landscape 800x480)\n")
-        else:
-            self.mode = MODE_VERTICAL_PAD
+        if len(self.enabled_modes) <= 1:
+            return
+        idx = self.enabled_modes.index(self.mode) if self.mode in self.enabled_modes else 0
+        self.mode = self.enabled_modes[(idx + 1) % len(self.enabled_modes)]
+        if self.mode != MODE_KEYBOARD:
             self.kbd.clear_pressed()
-            print("\n[*] Mode switched -> VERTICAL TRACKPAD (Dial at Top, 480x800)\n")
+        names = {
+            MODE_VERTICAL_PAD: "VERTICAL TRACKPAD (Dial at Top, 480x800)",
+            MODE_HORIZONTAL_PAD: "HORIZONTAL TRACKPAD (Landscape 800x480)",
+            MODE_KEYBOARD: "HORIZONTAL KEYBOARD (Landscape 800x480)",
+        }
+        print(f"\n[*] Mode switched -> {names.get(self.mode, self.mode)}\n")
         self.ui_update(mode=self.mode, btn_flash=7)
 
     def _handle_dial_event(self, ev_type, val):
@@ -178,101 +182,92 @@ class CarThingHID:
             self.bt.send_keyboard(mods, key)
         else:
             wheel_step = -1 if val > 0 else 1
+            if self.reverse_dial_scroll:
+                wheel_step = -wheel_step
             print(f"[*] [Dial Turn] val={val} -> {'SCROLL UP' if wheel_step > 0 else 'SCROLL DOWN'}")
             self.ui_update(btn_flash=6)
             self.bt.send_mouse(buttons=self.held_mouse_buttons, wheel=wheel_step)
+
+    def _execute_button_action(self, btn_id, btn_cfg, val, is_keyboard=False):
+        if not isinstance(btn_cfg, dict):
+            return
+        used_shift = is_keyboard and self.kbd.shift and bool(btn_cfg.get("shift_action"))
+        action = (btn_cfg.get("shift_action") if used_shift else btn_cfg.get("action")) or "none"
+        action = str(action).strip().lower()
+        if not action or action == "none":
+            return
+
+        # Holdable mouse buttons
+        if action in MOUSE_BUTTON_BITS:
+            bit = MOUSE_BUTTON_BITS[action]
+            if val == 1:
+                print(f"[*] [Button {btn_id}] -> {action} Down")
+                self.held_mouse_buttons |= bit
+                self.bt.send_mouse(buttons=self.held_mouse_buttons)
+                if btn_id in (1, 2):
+                    self.ui_update(left_click=(bit == 0x01), btn_held=btn_id)
+                else:
+                    self.ui_update(btn_flash=btn_id)
+            else:
+                print(f"[*] [Button {btn_id}] -> {action} Up")
+                self.held_mouse_buttons &= ~bit
+                self.bt.send_mouse(buttons=self.held_mouse_buttons)
+                if btn_id in (1, 2):
+                    self.ui_update(btn_held=None)
+            return
+
+        # Non-holdable actions trigger on key-down only
+        if val != 1:
+            return
+
+        self.ui_update(btn_flash=btn_id)
+        if action == "smart_esc_back":
+            if self.bt.paired_host_is_phone:
+                print(f"[*] [Button {btn_id}] -> Consumer AC Back (Android/Phone)")
+                self.bt.send_consumer(CONSUMER_AC_BACK)
+            else:
+                print(f"[*] [Button {btn_id}] -> ESC (PC)")
+                self.bt.send_keyboard(0, HID_KEY_ESC)
+        elif action in CONSUMER_ACTIONS:
+            print(f"[*] [Button {btn_id}] -> Consumer {action}")
+            self.bt.send_consumer(CONSUMER_ACTIONS[action])
+        else:
+            combo = parse_key_combo(action)
+            if combo:
+                mods, keycode = combo
+                print(f"[*] [Button {btn_id}] -> Key {action} (mods=0x{mods:02x}, code=0x{keycode:02x})")
+                self.bt.send_keyboard(mods, keycode)
+            else:
+                print(f"[!] [Button {btn_id}] Unknown configured action: {action!r}")
+
+        if used_shift:
+            self.kbd.consume_oneshot_shift()
+            self.kbd.sync_ui()
 
     def _handle_button_event(self, ev_type, code, val):
         if ev_type != EV_KEY:
             return
 
+        if code in (KEY_ESC_BTN, KEY_BACK, KEY_BACKSPACE):
+            if val == 1:
+                self.toggle_mode()
+            return
+
+        is_kbd = self.mode == MODE_KEYBOARD
+        mode_btns = self.config.get("buttons", {}).get("keyboard" if is_kbd else "trackpad", {})
+
         if code in (KEY_ENTER, BTN_0):
-            if self.mode == MODE_KEYBOARD:
-                if val == 1:
-                    print("[*] [Dial Press] -> ENTER")
-                    self.ui_update(btn_flash=6)
-                    self.bt.send_keyboard(0, HID_KEY_ENTER)
-            elif val == 1:
-                print("[*] [Dial Press] -> Middle Click Down")
-                self.ui_update(btn_flash=6)
-                self.held_mouse_buttons |= 0x04
-                self.bt.send_mouse(buttons=self.held_mouse_buttons)
-            else:
-                print("[*] [Dial Release] -> Middle Click Up")
-                self.held_mouse_buttons &= ~0x04
-                self.bt.send_mouse(buttons=self.held_mouse_buttons)
-            return
-
-        if code in (KEY_ESC_BTN, KEY_BACK, KEY_BACKSPACE) and val == 1:
-            self.toggle_mode()
-            return
-
-        if code == KEY_MUTE_BTN and val == 1:
-            self.ui_update(btn_flash=5)
-            if self.bt.paired_host_is_phone:
-                print("[*] [5th Side Button] -> Consumer AC Back (Android/Phone)")
-                self.bt.send_consumer(CONSUMER_AC_BACK)
-            else:
-                print("[*] [5th Side Button] -> ESC (PC)")
-                self.bt.send_keyboard(0, HID_KEY_ESC)
-            return
-
-        if code == KEY_1:
-            if self.mode == MODE_KEYBOARD:
-                if val == 1:
-                    if self.kbd.shift:
-                        print("[*] [Preset 1] -> Ctrl+Z (Undo)")
-                        self.bt.send_keyboard(MOD_LEFT_CTRL, HID_KEY_Z)
-                        self.kbd.consume_oneshot_shift()
-                        self.kbd.sync_ui()
-                    else:
-                        print("[*] [Preset 1] -> Ctrl+C (Copy)")
-                        self.bt.send_keyboard(MOD_LEFT_CTRL, HID_KEY_C)
-                    self.ui_update(btn_flash=1)
-            elif val == 1:
-                print("[*] [Preset 1] -> Left Click Down (Drag-Select)")
-                self.held_mouse_buttons |= 0x01
-                self.bt.send_mouse(buttons=self.held_mouse_buttons)
-                self.ui_update(left_click=True, btn_held=1)
-            else:
-                print("[*] [Preset 1] -> Left Click Up")
-                self.held_mouse_buttons &= ~0x01
-                self.bt.send_mouse(buttons=self.held_mouse_buttons)
-                self.ui_update(btn_held=None)
-            return
-
-        if code == KEY_2:
-            if self.mode == MODE_KEYBOARD:
-                if val == 1:
-                    if self.kbd.shift:
-                        print("[*] [Preset 2] -> Ctrl+Y (Redo)")
-                        self.bt.send_keyboard(MOD_LEFT_CTRL, HID_KEY_Y)
-                        self.kbd.consume_oneshot_shift()
-                        self.kbd.sync_ui()
-                    else:
-                        print("[*] [Preset 2] -> Ctrl+V (Paste)")
-                        self.bt.send_keyboard(MOD_LEFT_CTRL, HID_KEY_V)
-                    self.ui_update(btn_flash=2)
-            elif val == 1:
-                print("[*] [Preset 2] -> Right Click Down")
-                self.held_mouse_buttons |= 0x02
-                self.bt.send_mouse(buttons=self.held_mouse_buttons)
-                self.ui_update(btn_held=2)
-            else:
-                print("[*] [Preset 2] -> Right Click Up")
-                self.held_mouse_buttons &= ~0x02
-                self.bt.send_mouse(buttons=self.held_mouse_buttons)
-                self.ui_update(btn_held=None)
-            return
-
-        if code == KEY_3 and val == 1:
-            print("[*] [Preset 3] -> Volume Down")
-            self.ui_update(btn_flash=3)
-            self.bt.send_consumer(CONSUMER_VOL_DOWN)
-        elif code == KEY_4 and val == 1:
-            print("[*] [Preset 4] -> Volume Up")
-            self.ui_update(btn_flash=4)
-            self.bt.send_consumer(CONSUMER_VOL_UP)
+            self._execute_button_action(6, mode_btns.get("dial_press", {}), val, is_keyboard=is_kbd)
+        elif code == KEY_MUTE_BTN:
+            self._execute_button_action(5, mode_btns.get("side", {}), val, is_keyboard=is_kbd)
+        elif code == KEY_1:
+            self._execute_button_action(1, mode_btns.get("preset1", {}), val, is_keyboard=is_kbd)
+        elif code == KEY_2:
+            self._execute_button_action(2, mode_btns.get("preset2", {}), val, is_keyboard=is_kbd)
+        elif code == KEY_3:
+            self._execute_button_action(3, mode_btns.get("preset3", {}), val, is_keyboard=is_kbd)
+        elif code == KEY_4:
+            self._execute_button_action(4, mode_btns.get("preset4", {}), val, is_keyboard=is_kbd)
 
     def run(self):
         try:

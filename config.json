@@ -1,0 +1,34 @@
+{
+  "device_name": "Car Thing HID",
+  "modes": {
+    "vertical_touchpad": true,
+    "horizontal_touchpad": true,
+    "keyboard": true
+  },
+  "touchpad": {
+    "sensitivity_x": 1.3,
+    "sensitivity_y": 1.3,
+    "deadzone_px": 1,
+    "reverse_dial_scroll": false,
+    "pinch_step_px": 18.0,
+    "scroll_step_px": 20.0
+  },
+  "buttons": {
+    "trackpad": {
+      "preset1": { "label": "LCLK", "action": "mouse_left" },
+      "preset2": { "label": "RCLK", "action": "mouse_right" },
+      "preset3": { "label": "VOL-", "action": "vol_down" },
+      "preset4": { "label": "VOL+", "action": "vol_up" },
+      "side": { "label": "ESC", "action": "smart_esc_back" },
+      "dial_press": { "action": "mouse_middle" }
+    },
+    "keyboard": {
+      "preset1": { "label": "COPY", "action": "ctrl+c", "shift_label": "UNDO", "shift_action": "ctrl+z" },
+      "preset2": { "label": "PASTE", "action": "ctrl+v", "shift_label": "REDO", "shift_action": "ctrl+y" },
+      "preset3": { "label": "VOL-", "action": "vol_down" },
+      "preset4": { "label": "VOL+", "action": "vol_up" },
+      "side": { "label": "ESC", "action": "smart_esc_back" },
+      "dial_press": { "action": "enter" }
+    }
+  }
+}
