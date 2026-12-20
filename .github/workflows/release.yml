@@ -139,11 +139,12 @@ jobs:
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
           ASSET_STANDALONE="dist/hid-thing-${VERSION}.zip"
-          ASSET_DESKTHING="dist/hid-thing-deskthing-${VERSION}.zip"
+          ASSET_DESKTHING="dist/carthing-hid-deskthing-${VERSION}.zip"
+          ASSET_LATEST_JSON="dist/latest.json"
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release upload "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" --clobber
+            gh release upload "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" "$ASSET_LATEST_JSON" --clobber
           else
-            gh release create "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" \
+            gh release create "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" "$ASSET_LATEST_JSON" \
               --title "Car Thing HID ${VERSION}" \
               --generate-notes
           fi

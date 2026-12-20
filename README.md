@@ -30,7 +30,7 @@ Car Thing HID supports two modes on the same **Thing Labs ADB** base image:
      adb push .\scripts\restore_deskthing.sh /tmp/restore_deskthing.sh ; adb shell "chmod +x /tmp/restore_deskthing.sh && /tmp/restore_deskthing.sh && sync && reboot"
      ```
      *(If you previously installed Standalone `<= v0.0.5`, re-flash the Thing Labs ADB image once via [terbium.app](https://terbium.app) to restore Chromium. Newer installs keep Chromium on disk so switching needs no reflash.)*
-  2. In **DeskThing Desktop**, push/configure the DeskThing Client and upload `hid-thing-deskthing-<version>.zip` from [Releases](https://github.com/thomasya/hid-thing/releases).
+  2. In **DeskThing Desktop**, push/configure the DeskThing Client, then go to **Downloads → Apps → Add Repository**, paste `https://github.com/thomasya/hid-thing`, and click **Download** (or upload `carthing-hid-deskthing-<version>.zip` from [Releases](https://github.com/thomasya/hid-thing/releases)).
 - **DeskThing → Standalone:**
   - Close DeskThing Desktop, then click **Install / Update Standalone HID** in the **[Web Installer](https://thomasya.github.io/hid-thing/)** or run `powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1`.
 - **Check Active Mode:** Run `adb shell "supervisorctl status"` — `carthing-hid RUNNING` = **Standalone**; `chromium RUNNING` = **DeskThing**.
@@ -60,7 +60,7 @@ Car Thing HID supports two modes on the same **Thing Labs ADB** base image:
 ### 2. Install Standalone or DeskThing
 - **Standalone (Web Installer — recommended):** Open **[thomasya.github.io/hid-thing](https://thomasya.github.io/hid-thing/)**, click **Connect Car Thing**, and click **Install / Update Standalone HID**.
 - **Standalone (CLI):** Run `powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1`.
-- **DeskThing App:** Configure the DeskThing Client in DeskThing Desktop and upload `hid-thing-deskthing-<version>.zip` from Releases (see [ecosystems/deskthing/README.md](ecosystems/deskthing/README.md)).
+- **DeskThing App:** Configure the DeskThing Client in DeskThing Desktop, then add `https://github.com/thomasya/hid-thing` under **Downloads → Apps → Add Repository** (or upload `carthing-hid-deskthing-<version>.zip` from Releases; see [ecosystems/deskthing/README.md](ecosystems/deskthing/README.md)).
 
 ### 3. Pair via Bluetooth
 Open Bluetooth settings on your PC, Mac, Linux machine, or Android phone and select **`Car Thing HID`**. Once paired, it auto-reconnects on boot. *(Tested on Windows 10 and Android 17.)*

@@ -82,6 +82,22 @@ class TestDeskThingPackage(unittest.TestCase):
                 self.assertFalse(any("__pycache__" in n or n.endswith(".pyc") for n in names))
                 bundled_manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
                 self.assertEqual(bundled_manifest["version"], "9.8.7")
+                self.assertIn(bundled_manifest["id"], pathlib.Path(zp).name)
+
+            # Verify DeskThing v0.11 repository metadata (latest.json)
+            import hashlib
+
+            latest_path = pathlib.Path(tmp) / "latest.json"
+            self.assertTrue(latest_path.is_file(), "Missing latest.json next to DeskThing zip")
+            latest = json.loads(latest_path.read_text(encoding="utf-8"))
+            self.assertEqual(latest["meta_type"], "app")
+            self.assertEqual(latest["appManifest"]["id"], "carthing-hid")
+            self.assertEqual(latest["appManifest"]["version"], "9.8.7")
+            self.assertEqual(latest["hashAlgorithm"], "sha512")
+            self.assertEqual(latest["hash"], hashlib.sha512(pathlib.Path(zp).read_bytes()).hexdigest())
+            self.assertEqual(latest["size"], pathlib.Path(zp).stat().st_size)
+            self.assertTrue(latest["icon"].startswith("data:image/svg+xml;base64,"))
+            self.assertTrue(latest["updateUrl"].endswith("/releases/download/v9.8.7/carthing-hid-deskthing-v9.8.7.zip"))
 
     def test_ipc_initial_snapshot_includes_kbd_layout(self):
         bridge = IPCBridge(transport="ws-ipc", port=0)

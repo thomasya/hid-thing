@@ -8,11 +8,15 @@ DeskThing app wrapper for **Car Thing HID**. All Bluetooth Classic HID (`PSM 17`
 
 > **Power & PC Requirement:** DeskThing's Chromium client is a thin client that requires **DeskThing Desktop** on a PC over USB (`adb reverse`) to serve apps and app switching — it cannot run standalone on DC power alone. Once running, Bluetooth HID still talks directly from the Car Thing to any PC or phone. For DC-power-only / 100% untethered wireless use, use **Standalone mode** instead.
 
-## Build `.zip` Package
+## Install in DeskThing Desktop
+- **Direct Download (Recommended):** Open **DeskThing Desktop → Downloads → Apps → Add Repository**, paste `https://github.com/thomasya/hid-thing`, and click **Download** (supports 1-click auto-updates via the release `latest.json`).
+- **Manual Local Upload:** Download `carthing-hid-deskthing-<version>.zip` from Releases (or build locally below) and upload via **Apps → Add App → Upload Local App**.
+
+## Build `.zip` Package & `latest.json`
 ```powershell
 python .\ecosystems\deskthing\build_zip.py
 ```
-Outputs `dist/hid-thing-deskthing-<version>.zip`, ready to load in **DeskThingServer → Apps → Import App**.
+Outputs `dist/carthing-hid-deskthing-<version>.zip` and `dist/latest.json`.
 
 ## Live Local Testing (Without Flashing DeskThing)
 1. On your connected Car Thing, start the `ws-ipc` daemon and forward port `8766`:

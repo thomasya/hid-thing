@@ -2,6 +2,9 @@
 
 All notable changes to this project are documented in this file.
 
+## v0.0.8
+- **DeskThing Direct Repository Download (`latest.json`):** Updated `ecosystems/deskthing/build_zip.py` and `.github/workflows/release.yml` to output `carthing-hid-deskthing-<version>.zip` and DeskThing v0.11 `latest.json` metadata (with `sha512` hash, base64 SVG icon, and GitHub Release `updateUrl`) so users can install and auto-update directly via **DeskThing Desktop → Downloads → Apps → Add Repository (`https://github.com/thomasya/hid-thing`)**.
+
 ## v0.0.7
 - **DeskThing Back Button & Touch Fixes:** Added `--ignore-back-btn` (enabled automatically by `ecosystems/deskthing/server/index.js`) so DeskThing owns the physical Back button cleanly while the on-screen `MODE` pill switches HID modes, and deduplicated on-device touch events via `evdev_enabled` so taps never double-fire in DeskThing.
 - **Unified Bottom-Right `BT Devices` Layout:** Moved `BT Devices` (and `Refresh`/`Done` in BT Menu) to the bottom-right (`x=610..714`) across both Standalone and DeskThing, eliminating overlap with DeskThing's bottom-left overlay button and aligning the right strip pixel-for-pixel.
