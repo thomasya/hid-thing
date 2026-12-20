@@ -97,6 +97,14 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 ## 5-Minute Quickstart
 
+### Prerequisites
+- **USB-C Data Cable** (not a charge-only cable) to connect the Car Thing to your PC during setup.
+- **Chrome or Edge** (WebUSB-capable browser) for flashing via [terbium.app](https://terbium.app).
+- **Zadig (Windows only)** — [zadig.akeo.ie](https://zadig.akeo.ie/) to install the `WinUSB` driver for `GX-CHIP` and `superbird` during flashing.
+- **ADB (`Android Platform Tools`)** installed and available in your `PATH` (for pushing files to the Car Thing).
+- **PowerShell (Windows)** to run `scripts/install_standalone.ps1` *(macOS/Linux users can run the same `adb push`/`adb shell` steps directly)*.
+- *(Note: **Python is not required on your PC** to install or use the controller — Python 3 is already preinstalled on the Thing Labs Car Thing image. Python 3.9+ and `ruff` are only needed if you develop or lint locally.)*
+
 ### 1. Flash Thing Labs Stock ADB Image onto Car Thing
 
 1. Unplug the Car Thing.
@@ -160,6 +168,7 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 
 ## TODO
 
+- [ ] **Web Installer & Configurator (GitHub Pages + WebUSB/WebADB):** Static `github.io` web app (no backend hosting needed) to install/update Car Thing HID, remove Spotify, and visually edit `config.json` directly from Chrome/Edge over WebUSB.
 - [ ] **Bluetooth Device Selection Page:** Add a dedicated on-screen Bluetooth picker to view paired hosts, switch/connect to a specific device, disconnect, or forget devices.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
 - [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
