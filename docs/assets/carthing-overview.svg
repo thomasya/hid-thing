@@ -96,7 +96,6 @@
     <text x="182" y="432.5" fill="#79C0FF" font-size="9" font-weight="700" text-anchor="middle">BT Devices</text>
     <circle cx="234" cy="429" r="4" fill="#1DB954"/>
     <text x="244" y="432.5" fill="#7EE787" font-size="10" font-weight="700">BT Connected  •  My-PC</text>
-    <text x="722" y="432.5" fill="#4A5568" font-size="9" text-anchor="end">v0.0.3</text>
 
     <!-- Physical Dial & Back Button -->
     <circle cx="798" cy="244" r="60" fill="url(#dialGrad)" stroke="#3D4654" stroke-width="3"/>
@@ -198,7 +197,6 @@
     <text x="182" y="432.5" fill="#79C0FF" font-size="9" font-weight="700" text-anchor="middle">BT Devices</text>
     <circle cx="234" cy="429" r="4" fill="#1DB954"/>
     <text x="244" y="432.5" fill="#7EE787" font-size="10" font-weight="700">BT Connected  •  My-PC</text>
-    <text x="722" y="432.5" fill="#4A5568" font-size="9" text-anchor="end">v0.0.3</text>
 
     <!-- Physical Dial & Back Button -->
     <circle cx="798" cy="244" r="60" fill="url(#dialGrad)" stroke="#3D4654" stroke-width="3"/>
