@@ -68,6 +68,7 @@ class IPCBridge(UIAdapter):
         device_name="Car Thing HID",
         enabled_modes=None,
         button_cfg=None,
+        evdev_enabled=True,
         on_command=None,
     ):
         self.transport = transport  # "ws-ipc" | "sock"
@@ -88,6 +89,7 @@ class IPCBridge(UIAdapter):
             "type": "state",
             "version": APP_VERSION,
             "active": True,
+            "evdev_enabled": bool(evdev_enabled),
             "mode": modes[0],
             "enabled_modes": modes,
             "button_cfg": button_cfg or {},

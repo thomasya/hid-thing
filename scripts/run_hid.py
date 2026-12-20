@@ -29,12 +29,45 @@ def build_arg_parser():
     parser.add_argument("--sock", default="/tmp/carthing-hid.sock", help="Unix socket path for --ui sock")
     parser.add_argument("--no-evdev", action="store_true", help="Disable direct /dev/input/event* polling")
     parser.add_argument("--keep-bluez", action="store_true", help="Attach to running bluetoothd if present")
+    parser.add_argument(
+        "--start-paused",
+        action="store_true",
+        help="Start with input capture paused until an IPC client sends 'resume'",
+    )
+    parser.add_argument(
+        "--send-cmd",
+        metavar="CMD",
+        help="Send a single IPC command (e.g. resume, pause, toggle_mode, bt_list) to --sock and exit",
+    )
     parser.add_argument("--adapter", default="hci0", help="Bluetooth HCI adapter name (default: hci0)")
     return parser
 
 
+def send_ipc_command(sock_path, cmd_name):
+    import json
+    import socket
+
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.settimeout(3.0)
+        s.connect(sock_path)
+        initial = s.recv(8192).decode("utf-8", "ignore").splitlines()[0]
+        state = json.loads(initial)
+        mode, active, bt = state.get("mode"), state.get("active"), state.get("connected")
+        print(f"Connected to {sock_path} (mode={mode}, active={active}, bt={bt})")
+        s.sendall((json.dumps({"cmd": cmd_name}) + "\n").encode("utf-8"))
+        try:
+            reply = s.recv(8192).decode("utf-8", "ignore").splitlines()[0]
+            rstate = json.loads(reply)
+            print(f"Sent '{cmd_name}' -> mode={rstate.get('mode')}, active={rstate.get('active')}")
+        except socket.timeout:
+            print(f"Sent '{cmd_name}' OK.")
+
+
 def main(argv=None):
     args = build_arg_parser().parse_args(argv)
+    if args.send_cmd:
+        send_ipc_command(args.sock, args.send_cmd)
+        return
     standalone = args.standalone or (os.environ.get("CARTHING_STANDALONE") == "1")
     app = CarThingHID(
         adapter=args.adapter,
@@ -44,6 +77,7 @@ def main(argv=None):
         ipc_sock=args.sock,
         enable_evdev=not args.no_evdev,
         keep_bluez=args.keep_bluez,
+        start_paused=args.start_paused,
         standalone=standalone,
     )
     try:

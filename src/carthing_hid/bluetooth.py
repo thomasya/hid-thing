@@ -272,7 +272,20 @@ class BluetoothHIDServer:
 
         sdp_registered = False
         try:
-            self.libbt = ctypes.CDLL("/usr/lib/libbluetooth.so", use_errno=True)
+            self.libbt = None
+            for lib_candidate in (
+                "/usr/lib/libbluetooth.so",
+                "/usr/lib/libbluetooth.so.3",
+                "libbluetooth.so.3",
+                "libbluetooth.so",
+            ):
+                try:
+                    self.libbt = ctypes.CDLL(lib_candidate, use_errno=True)
+                    break
+                except OSError:
+                    continue
+            if self.libbt is None:
+                raise OSError("libbluetooth.so(.3) not found")
 
             class bdaddr_t(ctypes.Structure):
                 _fields_ = [("b", ctypes.c_uint8 * 6)]

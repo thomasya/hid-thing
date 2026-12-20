@@ -119,7 +119,7 @@ jobs:
           node --check web/app.js
           python -m unittest discover -s tests -v
 
-      - name: Package release archives (Standalone + DeskThing)
+      - name: Package release archives (Standalone + DeskThing + llizardOS)
         shell: bash
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
@@ -132,6 +132,13 @@ jobs:
           (cd dist && zip -r "hid-thing-${VERSION}.zip" "hid-thing-${VERSION}")
           python ecosystems/deskthing/build_zip.py "${VERSION}"
 
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-linux-gnueabihf
+          make -C ecosystems/llizardos CROSS_COMPILE=arm-linux-gnueabihf-
+          cp ecosystems/llizardos/hid_thing.so "dist/hid-thing-salamander-${VERSION}.so"
+          python ecosystems/llizardos/build_bundle.py "${VERSION}"
+          make -C ecosystems/llizardos clean
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -140,10 +147,12 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           ASSET_STANDALONE="dist/hid-thing-${VERSION}.zip"
           ASSET_DESKTHING="dist/hid-thing-deskthing-${VERSION}.zip"
+          ASSET_LLIZARDOS="dist/hid-thing-llizardos-${VERSION}.zip"
+          ASSET_SALAMANDER_SO="dist/hid-thing-salamander-${VERSION}.so"
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release upload "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" --clobber
+            gh release upload "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" "$ASSET_LLIZARDOS" "$ASSET_SALAMANDER_SO" --clobber
           else
-            gh release create "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" \
+            gh release create "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" "$ASSET_LLIZARDOS" "$ASSET_SALAMANDER_SO" \
               --title "Car Thing HID ${VERSION}" \
               --generate-notes
           fi

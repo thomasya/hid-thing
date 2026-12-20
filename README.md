@@ -109,7 +109,8 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 │   ├── remove_spotify.sh            # Disables stock Spotify/Chromium services (keeps Chromium on disk)
 │   └── restore_deskthing.sh         # Switches Standalone back to DeskThing-ready Chromium mode
 ├── ecosystems/
-│   └── deskthing/                   # DeskThing app package (HTML5 client HUD + thin ADB bootstrapper)
+│   ├── deskthing/                   # DeskThing v0.11 app (HTML5 client HUD + thin ADB bootstrapper)
+│   └── llizardos/                   # llizardOS C/Raylib Salamander plugin (hid_thing.so + Unix IPC)
 └── tests/                           # Unit & regression test suite
 ```
 
@@ -154,7 +155,7 @@ This script automatically:
 |---|---|---|
 | **Standalone HID** (default) | **Yes — 100% untethered** | No (dedicated HID controller) |
 | **DeskThing App** ([ecosystems/deskthing/](ecosystems/deskthing/)) | **No** (requires PC running DeskThing Desktop over USB) | Yes (DeskThing web apps) |
-| **llizardOS Plugin** *(planned)* | **Yes — 100% untethered** | Yes (native on-device launcher) |
+| **llizardOS Plugin** ([ecosystems/llizardos/](ecosystems/llizardos/)) | **Yes — 100% untethered** | Yes (native on-device launcher) |
 
 | How to Check Active Mode | Standalone Mode | DeskThing Mode |
 |---|---|---|
@@ -221,7 +222,7 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 ## TODO
 
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
-- [ ] **Car Thing Ecosystem Packaging:** DeskThing app ([ecosystems/deskthing/](ecosystems/deskthing/)) implemented; llizardOS Salamander plugin planned next (see [plan.md](plan.md)).
+- [x] **Car Thing Ecosystem Packaging:** Packaged for both DeskThing ([ecosystems/deskthing/](ecosystems/deskthing/)) and llizardOS ([ecosystems/llizardos/](ecosystems/llizardos/)) sharing the `src/carthing_hid/` core (see [plan.md](plan.md)).
 - [ ] Architecture to support more keyboard language and layout
 
 ---

@@ -127,7 +127,7 @@ Newline-delimited JSON over Unix domain socket (`/tmp/carthing-hid.sock`) or loc
 - [ ] *(Known issues — deferred)* Resolve `BT Devices` UI overlap with DeskThing's button and physical Back button conflict with DeskThing.
 
 ### Phase 3 — llizardOS Salamander Plugin (`ecosystems/llizardos/`)
-- [ ] Verify BlueZ `ControllerMode = dual` coexistence with llizardOS's `Mercury` BLE daemon (`--keep-bluez`).
-- [ ] Implement `salamander_hid.c` (`raylib` renderer for Trackpad, Keyboard, and BT Devices views) communicating with `run_hid.py --ui sock --no-evdev` over `/tmp/carthing-hid.sock`.
-- [ ] Send `resume` on plugin open and `pause` on plugin exit back to the llizardOS launcher.
-- [ ] Add cross-compile `Makefile` + CI release step in `.github/workflows/release.yml` to attach `hid-thing-salamander-<version>.so`.
+- [x] Wire `--keep-bluez` + `--ui sock --no-evdev` into `install_llizardos.sh` for BlueZ `ControllerMode = dual` coexistence with llizardOS's `Mercury` BLE daemon.
+- [x] Implement `salamander_hid.c` (`raylib` renderer for Trackpad, Keyboard, and BT Devices views) & `ipc_client.c` communicating with `run_hid.py --ui sock --no-evdev` over `/tmp/carthing-hid.sock`.
+- [x] Send `resume` on plugin open and `pause` on plugin exit (`handles_back_button = true`: quick-click cycles modes, hold exits cleanly back to the llizardOS launcher).
+- [x] Add cross-compile `Makefile`, C IPC parser unit test, bundle packager (`build_bundle.py`), `tests/test_llizardos_plugin.py`, and CI/release cross-compile step in `.github/workflows/{ci,release}.yml` to attach `hid-thing-salamander-<version>.so` and `hid-thing-llizardos-<version>.zip`.

@@ -82,10 +82,11 @@ class CarThingHID:
         ipc_sock="/tmp/carthing-hid.sock",
         enable_evdev=True,
         keep_bluez=False,
+        start_paused=False,
         standalone=None,
     ):
         self.running = True
-        self.paused = False
+        self.paused = bool(start_paused)
         self.held_mouse_buttons = 0
         self.fd_map = {}
         self.ui = None
@@ -313,6 +314,7 @@ class CarThingHID:
                     device_name=dev_name,
                     enabled_modes=self.enabled_modes,
                     button_cfg=btn_cfg,
+                    evdev_enabled=self.enable_evdev,
                     on_command=self.handle_ipc_command,
                 )
             elif self.ui_mode == "headless":
@@ -332,6 +334,8 @@ class CarThingHID:
                 self.ui = None
             else:
                 self.ui.update_state(mode=self.mode, kbd_keys=self.kbd.keys)
+                if self.paused and isinstance(self.ui, IPCBridge):
+                    self.ui.update_state(active=False)
         except Exception as e:
             print(f"      [!] UI load notice: {e}", flush=True)
             self.ui = None
