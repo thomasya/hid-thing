@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-Spotify Car Thing - Verified Bluetooth HID Master Controller (High-Speed)
-Hardware: Amlogic S905D2, BlueZ 5.49, Linux 4.9.113 (aarch64)
+Spotify Car Thing - Standalone Bluetooth Classic HID Controller
+Hardware: Amlogic S905D2, BlueZ 5.49, Linux 4.9.113 (aarch64 kernel / 32-bit ARM userland)
 
-Ground Truth Applied:
-  • Touchscreen: /dev/input/event3 (tlsc6x_dbg) - Single-finger & Multi-touch, 200Hz smooth tracking
-  • Rotary Dial: /dev/input/event1 (rotary@0) - Handles REL_HWHEEL (code 6) & REL_DIAL
-  • Hardware Keys: /dev/input/event0 (gpio-keys) - Presets 1-4, Back, Dial Click
-  • BlueZ daemon: /usr/libexec/bluetooth/bluetoothd
-  • Connection: bluetoothctl auto-connect trigger to activate Windows L2CAP channels
+Features:
+  • Touchscreen (/dev/input/event3, tlsc6x_dbg): 200Hz single-finger & 2-finger gestures
+    (scroll, tap right-click, pinch-to-zoom) across 3 modes (Vertical Pad, Horizontal Pad, Keyboard)
+  • Rotary Dial (/dev/input/event1, rotary@0): Scroll wheel / arrow keys + Middle Click / Enter
+  • Hardware Keys (/dev/input/event0, gpio-keys): Presets 1-4, Back (mode cycle), 5th side button (Esc / Android Back)
+  • Auto-patches BlueZ 5.49 discoverability crash on-device and runs user-space L2CAP HID (PSM 17 & 19)
 """
 
 import os
 import sys
+import glob
+import pty
 import time
 import select
 import struct
@@ -26,6 +28,9 @@ DEV_TOUCH   = "/dev/input/event3"
 DEV_DIAL    = "/dev/input/event1"
 DEV_BUTTONS = "/dev/input/event0"
 BLUETOOTHD_BIN = "/usr/libexec/bluetooth/bluetoothd"
+BLUETOOTHD_PATCH_OFFSET = 0x4BF38
+BLUETOOTHD_PATCH_ORIG   = bytes.fromhex("980094e51ad8ffeb")
+BLUETOOTHD_PATCH_NOP    = bytes.fromhex("0000a0e10000a0e1")
 
 # Bluetooth Constants
 L2CAP_PSM_CONTROL   = 0x0011  # PSM 17
@@ -115,10 +120,7 @@ class CarThingHID:
         self.adapter = adapter
         self.running = True
         self.bluez_proc = None
-        self.bt_log = None
         self.agent_proc = None
-        self.agent_master_fd = None
-        self.sdp_sock = None
         self.libbt = None
         self.sdp_session = None
         self.sdp_rec = None
@@ -134,7 +136,6 @@ class CarThingHID:
         self.paired_host_is_phone = False
         self.outbound_host_idx = 0
         self.disconnect_cooldowns = {}  # mac.upper() -> expire_time (3 min cooldown)
-        self.trusted_hosts = set()
 
         # Orientation & Precision
         self.mode = "vertical_dial_top"  # 90° CCW vertical trackpad (dial on top)
@@ -188,7 +189,7 @@ class CarThingHID:
         self.ui = None
 
         print("=" * 68, flush=True)
-        print("    SPOTIFY CAR THING BLUETOOTH HID CONTROLLER (V4)", flush=True)
+        print("    SPOTIFY CAR THING BLUETOOTH HID CONTROLLER", flush=True)
         print("=" * 68, flush=True)
 
     def _build_kbd_layout(self):
@@ -333,16 +334,40 @@ class CarThingHID:
 
         self.start_ui()
 
-    def restart_bluez_daemon(self):
-        script_dir = os.path.dirname(os.path.abspath(__file__))
+    def _ensure_patched_bluetoothd(self, script_dir):
+        """Return path to patched BlueZ 5.49 daemon, auto-patching stock binary if needed."""
         candidates = [
             os.path.join(script_dir, "bluetoothd_patched"),
             "/var/lib/carthing-hid/bluetoothd_patched",
             "/tmp/bluetoothd_patched",
-            "/root/bluetoothd_patched",
-            BLUETOOTHD_BIN,
         ]
-        bt_bin = next((p for p in candidates if os.path.exists(p)), BLUETOOTHD_BIN)
+        for path in candidates:
+            if os.path.exists(path):
+                return path
+
+        try:
+            with open(BLUETOOTHD_BIN, "rb") as f:
+                data = bytearray(f.read())
+            off = BLUETOOTHD_PATCH_OFFSET
+            if data[off:off + len(BLUETOOTHD_PATCH_ORIG)] == BLUETOOTHD_PATCH_ORIG:
+                data[off:off + len(BLUETOOTHD_PATCH_NOP)] = BLUETOOTHD_PATCH_NOP
+                for target in (os.path.join(script_dir, "bluetoothd_patched"), "/tmp/bluetoothd_patched"):
+                    try:
+                        with open(target, "wb") as out:
+                            out.write(data)
+                        os.chmod(target, 0o755)
+                        print(f"      • Auto-patched stock BlueZ 5.49 -> {target}", flush=True)
+                        return target
+                    except Exception:
+                        continue
+        except Exception as e:
+            print(f"      [!] BlueZ auto-patch notice: {e}", flush=True)
+
+        return BLUETOOTHD_BIN
+
+    def restart_bluez_daemon(self):
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        bt_bin = self._ensure_patched_bluetoothd(script_dir)
         bt_conf = "/tmp/bt_hid_main.conf"
         print(f"[2/5] Starting BlueZ daemon ({bt_bin})...", flush=True)
         subprocess.run(["killall", "-9", "bluetoothd", "bluetoothd_patched", "bluetoothctl"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -364,7 +389,6 @@ class CarThingHID:
 
         # Ensure Discoverable=true statically in BlueZ adapter settings
         try:
-            import glob
             adapter_mac = self._get_adapter_mac()
             settings_files = glob.glob("/var/lib/bluetooth/*/settings")
             for sf in settings_files:
@@ -509,7 +533,6 @@ class CarThingHID:
 
     def _start_pairing_agent(self):
         try:
-            import pty
             master, slave = pty.openpty()
             self.agent_master = master
             self.agent_proc = subprocess.Popen(
@@ -709,7 +732,6 @@ class CarThingHID:
         if not mac:
             return False
         try:
-            import glob
             mac_up = mac.upper()
             for info_path in glob.glob(f"/var/lib/bluetooth/*/{mac_up}/info"):
                 with open(info_path, "r") as f:
@@ -726,7 +748,6 @@ class CarThingHID:
         if not mac:
             return ""
         try:
-            import glob
             mac_up = mac.upper()
             for info_path in glob.glob(f"/var/lib/bluetooth/*/{mac_up}/info"):
                 with open(info_path, "r") as f:
@@ -743,7 +764,6 @@ class CarThingHID:
         hosts = []
         now = time.time()
         try:
-            import glob
             adapter_mac = self._get_adapter_mac()
             pattern = (
                 f"/var/lib/bluetooth/{adapter_mac}/??:??:??:??:??:??/info"

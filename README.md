@@ -5,69 +5,64 @@
 [![Protocol: Bluetooth Classic HID](https://img.shields.io/badge/Protocol-Bluetooth%20Classic%20HID%201.1-0078D4.svg)](https://www.bluetooth.com)
 [![Python: 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 
-Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone, plug-and-play **Bluetooth Mouse, Keyboard, and Touchpad controller** for PC, Mac, Linux, and tablets.
+Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone, plug-and-play **Bluetooth Mouse, Trackpad, and Keyboard controller** for Windows, macOS, Linux, and Android.
 
-**No companion app or host-side software required!** The device connects directly through standard Bluetooth Human Interface Device (HID) protocols, recognized natively as an authentic wireless mouse and keyboard.
+**No companion app, host-side driver, or PC/ADB tether required after install!** Once flashed, plug it into any 5V USB power source and it boots straight into the native HID HUD and auto-reconnects to your paired devices.
 
 ---
 
 ## Highlights
 
-- 📱 **Dual-Orientation Adaptive Interface**:
-  - **Vertical Touchpad Mode (Dial at Top)**: Hold it like a handheld remote or mount it vertically. The dial at the top controls smooth vertical scrolling or volume, while the elongated 640px vertical surface operates as an ultra-smooth trackpad.
-  - **Horizontal Keyboard Mode (Landscape 800×480)**: Lay it flat for a comfortable, full-width QWERTY on-screen keyboard with instant touch feedback. Dial allows precision caret/cursor navigation.
-- ⚡ **Sub-10ms Input Latency**: Built directly on Linux `evdev` non-blocking kernel reads and raw BlueZ L2CAP sockets (`PSM 17` Control / `PSM 19` Interrupt).
-- 🎛️ **Fully Customizable via `config.json`**: Tune touch sensitivity, acceleration curve, dial speed, and button shortcuts in a simple JSON file without UI bloat.
-- 🖥️ **Native Wayland HUD**: Renders a crisp, zero-dependency trackpad & status HUD directly on Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) with live touch tracking, Bluetooth connection indicator, and button feedback.
+- **3-Mode Cycle (Back Button)**:
+  1. **Vertical Trackpad (Dial at Top)** — Hold it vertically like a handheld remote; dial scrolls, elongated touch surface tracks the cursor.
+  2. **Horizontal Trackpad (Landscape)** — Same clean HUD chrome with rotated touch area for wide desktop swiping.
+  3. **Horizontal QWERTY Keyboard** — Full-width 800×480 on-screen keyboard with `123` symbols, `↑ ↓ ← →` arrow keys, double-tap latched `SHIFT`, sticky `CTRL`/`ALT`/`WIN` modifiers, and `COPY`/`PASTE` (`UNDO`/`REDO` with Shift) hardware shortcuts.
+- **2-Finger Multi-Touch Gestures**: Two-finger scroll, two-finger tap for Right Click, and two-finger pinch-to-zoom (`Ctrl + Scroll`).
+- **Hold-to-Drag Selection**: Hold `LCLK` (Preset 1) while swiping the trackpad to highlight text or drag windows; in Keyboard mode, latch `SHIFT` (double-tap) and turn the dial or tap arrows to select text.
+- **Smart 5th Side Button**: Automatically detects whether the connected host is a PC (`ESC`) or a phone (`Android Back` via Consumer `AC Back`) from its Bluetooth device class.
+- **Native Wayland + Cairo HUD**: Zero-dependency Python controller rendering directly onto Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) via `libcairo.so.2` (`DejaVu Sans`), showing live touch indicators, connected host name, inline button highlights, and a `Disconnect` button (with a 3-minute per-device reconnect cooldown).
+- **Standalone A/B-Slot Boot & Self-Patching BlueZ**: Removes stock Spotify across both A/B rootfs slots (`mmcblk0p14` & `mmcblk0p15`), runs under `supervisord`, and automatically patches stock BlueZ 5.49's discoverability crash on-device on first boot.
 
 ---
 
-## Hardware Feasibility & Specs
+## Hardware Specs
 
 | Component | Hardware Specification | Role in HID Controller |
 | :--- | :--- | :--- |
-| **SoC** | Amlogic S905D2 (Quad-core Cortex-A53 @ 1.8GHz) | Real-time event loop & coordinate rotation matrix |
-| **RAM / Flash** | 512MB DDR3L, 4GB eMMC | Thing Labs / DeskThing modded stock Superbird OS (Linux 4.9.113, ADB enabled) |
-| **Bluetooth** | Cypress/Infineon CYW20706 (BT 5.0 BR/EDR) | BlueZ 5.49 Classic HID peripheral (`0x1124`) over L2CAP (`bluetoothd_patched`) |
-| **Display** | 3.97" 480×800 IPS LCD (Weston `transform=90`) | Native Wayland SHM HUD (`scripts/hid_ui.py`) |
-| **Digitizer** | Capacitive Multi-touch | Relative delta tracking & on-screen key hit detection |
-| **Physical Controls** | Rotary encoder (with press), 1 back button, 4 preset buttons | Scroll wheel, volume, mouse clicks, shortcuts |
-| **Power** | USB Type-C (5V) | Powered via PC port, power bank, or 5V wall adapter |
+| **SoC** | Amlogic S905D2 (Quad-core Cortex-A53 @ 1.8GHz) | Real-time 200Hz input loop & Cairo HUD rendering |
+| **RAM / Flash** | 512MB DDR3L, 4GB eMMC (A/B slots) | Thing Labs modded stock Superbird OS (Linux 4.9.113, ADB enabled) |
+| **Bluetooth** | Cypress/Infineon CYW20706 (BT 5.0 BR/EDR) | BlueZ 5.49 Classic HID (`0x1124`) over L2CAP (`PSM 17` & `19`) |
+| **Display** | 3.97" 480×800 IPS LCD (Weston `transform=90`) | Native Wayland SHM + Cairo HUD (`scripts/hid_ui.py`) |
+| **Digitizer** | Capacitive 2-Finger Multi-Touch (`tlsc6x_dbg`) | Relative cursor tracking, 2-finger gestures & keyboard hit detection |
+| **Physical Controls** | Rotary dial (with press), Back button, 4 top preset buttons, 5th side button | Scroll/arrows, clicks, volume, copy/paste/undo/redo, Esc/Back |
+| **Power** | USB Type-C (5V) | Any PC port, power bank, or 5V wall adapter |
 
 ---
 
-## Quick Architecture Diagram
+## Architecture Overview
 
 ```
 ┌────────────────────────────────────────────────────────┐
 │             Spotify Car Thing (Superbird)              │
 │                                                        │
-│  [Touchscreen]          [Rotary Dial]    [Top Buttons] │
+│  [Touchscreen]          [Rotary Dial]      [Buttons]   │
 │ /dev/input/event3     /dev/input/event1  /dev/input/event0
 │        │                      │                │       │
 │        └───────────────┬──────┴────────────────┘       │
 │                        ▼                               │
-│              [ input/evdev_reader.py ]                 │
-│                        │                               │
-│                        ▼                               │
-│              [ core/mode_manager.py ]                  │
-│       ┌────────────────┴───────────────┐               │
-│       ▼                                ▼               │
-│ [Vertical Touchpad]          [Horizontal Keyboard]     │
-│ (Dial at top 90° rot)        (Full 800x480 QWERTY)     │
-│       │                                │               │
-│       └────────────────┬───────────────┘               │
-│                        ▼                               │
-│               [ hid/descriptor.py ]                    │
-│          HID Reports: Mouse=0x02, Kbd=0x01             │
-│                        │                               │
-│                        ▼                               │
-│               [ hid/bt_server.py ]                     │
-│         BlueZ L2CAP Sockets (PSM 17 & 19)              │
-└────────────────────────┼───────────────────────────────┘
-                         │ Bluetooth Classic HID
-                         ▼
-             [ Target PC / Mac / iPad ]
+│               [ scripts/run_hid.py ]                   │
+│   • 200Hz evdev parser (32-bit ARM input_event)        │
+│   • Vertical Pad / Horizontal Pad / Keyboard modes     │
+│   • 2-finger gesture engine (scroll, pinch, R-click)   │
+│   • On-device BlueZ 5.49 auto-patch + SDP + PTY agent  │
+│   • L2CAP HID Server (PSM 17 Control / 19 Interrupt)   │
+│        │                                       │       │
+│        ▼                                       ▼       │
+│ [ scripts/hid_ui.py ]                Bluetooth Classic │
+│ Wayland SHM + Cairo HUD               HID (Mouse/Kbd)  │
+└────────────────────────────────────────────────┼────────┘
+                                                 ▼
+                                [ Windows / macOS / Linux / Android ]
 ```
 
 ---
@@ -75,32 +70,15 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 ## Repository Structure
 
 ```text
-├── README.md                     # Project overview and quickstart
-├── config.json                   # Customizable keybindings, dial & sensitivity
-├── requirements.txt              # Python requirements
+├── README.md                        # Project overview, quickstart & controls
 ├── docs/
-│   ├── ARCHITECTURE.md           # Deep dive into protocol, descriptors & math
-│   └── IMPLEMENTATION_STEPS.md   # Step-by-step checklist (AI vs Manual tasks)
-├── scripts/
-│   ├── setup.sh                  # One-line dependency & BlueZ installer
-│   └── identify_inputs.py        # Diagnostic script to test hardware nodes
-├── systemd/
-│   ├── carthing-hid.service      # Systemd service for auto-start on boot
-│   └── bluetooth.override.conf   # BlueZ override (-P input --compat)
-└── src/
-    └── firmware/
-        ├── main.py               # Main runtime entrypoint
-        ├── config_loader.py      # Reads and validates config.json
-        ├── hid/
-        │   ├── bt_server.py      # BlueZ D-Bus Profile & L2CAP socket server
-        │   ├── descriptor.py     # HID packet builder for mouse & keyboard
-        │   └── sdp_record.xml    # Service Discovery Protocol XML record
-        ├── input/
-        │   ├── evdev_reader.py   # Multi-device non-blocking evdev poller
-        │   ├── touchpad_engine.py# Coordinate rotation, deltas, smoothing & taps
-        │   └── keyboard_engine.py# Key hitboxes, modifier states & repeat
-        └── ui/
-            └── renderer.py       # Direct Linux Framebuffer (/dev/fb0) rendering
+│   ├── ARCHITECTURE.md              # Protocol, HID descriptors & coordinate math
+│   └── IMPLEMENTATION_STEPS.md      # Hardware setup & implementation checklist
+└── scripts/
+    ├── run_hid.py                   # Standalone Bluetooth HID controller & input engine
+    ├── hid_ui.py                    # Native Wayland SHM + Cairo TrueType HUD
+    ├── install_standalone.ps1       # One-command Windows standalone installer (A/B slots)
+    └── remove_spotify.sh            # Standalone script to strip stock Spotify services
 ```
 
 ---
@@ -116,36 +94,40 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 4. Let the Car Thing reboot normally into Linux (do **not** hold buttons on reboot).
 
 ### 2. Install Standalone & Remove Stock Spotify (One Command)
-After flashing, plug the Car Thing in normally (wait ~15s for it to boot) and run the standalone installer:
+Plug the Car Thing into your PC via USB-C, wait ~15s for it to boot, and run:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
 This script automatically:
-- Installs `run_hid.py`, `hid_ui.py` (Cairo TrueType HUD), and `bluetoothd_patched` persistently in `/var/lib/carthing-hid/`.
-- Runs [scripts/remove_spotify.sh](file:///d:/Works/hid-thing/scripts/remove_spotify.sh) on the Car Thing to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and the Spotify splash image) and safely remounts `/` read-only.
-- Registers `/etc/supervisor.d/carthing-hid.conf` so the Car Thing boots straight into the HID Trackpad & Keyboard HUD on **any 5V USB power source** — no PC or ADB needed afterward.
+- Installs [scripts/run_hid.py](scripts/run_hid.py) and [scripts/hid_ui.py](scripts/hid_ui.py) persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
+- Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and splash assets) across **both** A/B rootfs slots and remounts `/` read-only.
+- Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD. On first boot, `run_hid.py` automatically patches stock BlueZ 5.49 into `/var/lib/carthing-hid/bluetoothd_patched`.
 
-*(If you only want to remove Spotify on a freshly flashed Car Thing without installing the HID service, push and run `scripts/remove_spotify.sh` via ADB.)*
+*(If you only want to strip stock Spotify on a freshly flashed Car Thing without installing the HID controller, push and run `scripts/remove_spotify.sh` via ADB.)*
 
-### 3. Pair with Your PC
-1. Open **Settings → Bluetooth & devices → Add device → Bluetooth** on Windows (or Bluetooth settings on macOS/Linux).
-2. Select **`Car Thing HID`**.
-3. The HUD status indicator turns green (`BT Connected`) and auto-reconnects on subsequent boots. You can stay connected to Bluetooth headphones/speakers on your host at the same time.
-   - *(Windows tip: if you need to clear a stale pairing, run `powershell -ExecutionPolicy Bypass -File .\scripts\unpair.ps1`.)*
-
-### 4. Controls
-- **Back Button:** Toggle between **Vertical Trackpad** (Dial at Top) and **Horizontal QWERTY Keyboard** (Landscape).
-- **Vertical Trackpad Mode:**
-  - **Touchscreen:** Swipe to move cursor, tap for Left Click (touch dot flashes blue).
-  - **Rotary Dial:** Turn to scroll, press for Middle Click.
-  - **Preset 1 / 2 / 3 / 4:** Left Click (`LCLK`) / Right Click (`RCLK`) / Volume Down (`VOL-`) / Volume Up (`VOL+`).
-- **Horizontal Keyboard Mode:**
-  - **Touchscreen:** Full QWERTY + `123` symbols + `SHIFT` (upper/lowercase) + sticky `CTRL`/`ALT`/`WIN` modifiers + `TOUCHPAD` toggle.
-  - **Rotary Dial:** Left / Right arrow keys, press for `Enter`.
-  - **Preset 1 / 2 / 3 / 4:** `ESC` / `TAB` / `VOL-` / `VOL+`.
+### 3. Pair with Your Host (PC / Mac / Linux / Android)
+1. Open Bluetooth settings on your device and select **`Car Thing HID`**.
+2. Once paired, the HUD turns green (`BT Connected` + host name) and auto-reconnects on future boots.
+3. To switch hosts, tap **`Disconnect`** on the HUD — the current host is put on a 3-minute cooldown while Car Thing becomes immediately available for another device.
 
 ---
 
-## Documentation Links
-- **[Full Architecture Specification](docs/ARCHITECTURE.md)**: Packet structures, Bluetooth SDP, and rotation matrices.
-- **[Implementation Step-by-Step Guide](docs/IMPLEMENTATION_STEPS.md)**: Matrix of what is coded in this repo vs physical hardware actions.
+## Controls
+
+- **Back Button (Top Right):** Cycle through **Vertical Trackpad → Horizontal Trackpad → Horizontal Keyboard**.
+- **5th Side Button (`ESC`):** Sends `ESC` on PC/Mac/Linux or system `Back` (`AC Back`) on Android phones.
+- **Trackpad Modes (Vertical & Horizontal):**
+  - **1-Finger Swipe / Tap:** Move cursor / Left Click (touch dot flashes blue).
+  - **2-Finger Swipe / Tap / Pinch:** Scroll / Right Click / Zoom (`Ctrl + Scroll`).
+  - **Rotary Dial:** Turn to scroll, press for Middle Click.
+  - **Preset 1 / 2 / 3 / 4:** `LCLK` (holdable for drag-select) / `RCLK` (holdable) / `VOL-` / `VOL+`.
+- **Horizontal Keyboard Mode:**
+  - **Touchscreen:** Full QWERTY + `123` symbols + `↑ ↓ ← →` arrows + `SHIFT` (single tap = one-shot, double tap = latched) + sticky `CTRL` / `ALT` / `WIN`.
+  - **Rotary Dial:** Left / Right arrow keys (works with latched `SHIFT` to select text), press for `Enter`.
+  - **Preset 1 / 2 / 3 / 4:** `COPY` / `PASTE` (or `UNDO` / `REDO` when `SHIFT` is active) / `VOL-` / `VOL+`.
+
+---
+
+## Documentation
+- **[Architecture Specification](docs/ARCHITECTURE.md)**: Protocol details, HID descriptors, and coordinate transforms.
+- **[Implementation Guide](docs/IMPLEMENTATION_STEPS.md)**: Hardware bring-up checklist and notes.
