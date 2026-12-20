@@ -146,6 +146,45 @@ code {
   font-size: 1.1rem;
 }
 
+.setup-summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.setup-summary::-webkit-details-marker {
+  display: none;
+}
+
+.setup-summary h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.muted-tag {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.step-list {
+  margin: 14px 0 2px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #c9d1d9;
+}
+
+.step-list a {
+  color: var(--blue-soft);
+  text-decoration: none;
+}
+
+.step-list a:hover {
+  text-decoration: underline;
+}
+
 .muted {
   color: var(--muted);
   margin: 0;

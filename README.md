@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Target: Spotify Car Thing](https://img.shields.io/badge/Hardware-Spotify%20Car%20Thing%20(Superbird)-1DB954.svg)](https://github.com/thinglabsoss)
 [![Python: 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Web Installer](https://img.shields.io/badge/Web%20Installer-thomasya.github.io%2Fhid--thing-2F81F7.svg)](https://thomasya.github.io/hid-thing/)
 
 Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone, plug-and-play **Bluetooth Mouse, Trackpad, and Keyboard controller** for Windows, macOS, Linux, and Android.
 
@@ -126,7 +127,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 ### 2. Install Standalone & Remove Stock Spotify
 **Option A — Browser Web Installer (Chrome / Edge, no ADB install needed):**
-Open the GitHub Pages **Web Installer & Visual Configurator** (`web/` — enable **Settings → Pages → Source: GitHub Actions** in your repo), click **Connect Car Thing**, customize your modes/buttons, and click **Install / Update Standalone HID**.
+Open the **[Web Installer & Visual Configurator](https://thomasya.github.io/hid-thing/)** (`https://thomasya.github.io/hid-thing/`), click **Connect Car Thing**, customize your modes/buttons, and click **Install / Update Standalone HID**.
 
 **Option B — PowerShell CLI (One Command):**
 Plug the Car Thing into your PC via USB-C, wait ~15s for it to boot, and run:
@@ -169,7 +170,7 @@ This script automatically:
 
 ## Configuration (`config.json`)
 
-Edit [config.json](config.json) (deployed to `/var/lib/carthing-hid/config.json`) to customize:
+Edit [config.json](config.json) (deployed to `/var/lib/carthing-hid/config.json`) — or configure it visually in Chrome/Edge at **[https://thomasya.github.io/hid-thing/](https://thomasya.github.io/hid-thing/)** — to customize:
 - **`modes`**: Enable or disable each mode with `true` / `false` (`"vertical_touchpad"`, `"horizontal_touchpad"`, `"keyboard"`). The first enabled mode is the startup mode, and the Back button cycles through enabled modes in order.
 - **`touchpad`**: Adjust `sensitivity_x`, `sensitivity_y`, `deadzone_px`, `reverse_dial_scroll`, `pinch_step_px`, and `scroll_step_px`.
 - **`buttons`**: Remap `preset1`–`preset4`, `side`, and `dial_press` separately for `trackpad` and `keyboard` modes (including `shift_label`/`shift_action`). Supports mouse buttons, media/consumer keys, `f1`–`f24`, key chords (`ctrl+shift+t`, `win+shift+s`), and raw `key:0xNN` / `consumer:0xNNNN` codes — see **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** for the full list and examples.

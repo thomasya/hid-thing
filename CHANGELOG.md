@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## v0.0.3
-- **Web Installer & Visual Configurator (`web/` + GitHub Pages):** Added a zero-backend static WebUSB/WebADB app (deployed automatically via `.github/workflows/pages.yml`) to install/update Car Thing HID, remove Spotify, and visually edit/push `config.json` directly from Chrome or Edge.
+- **Web Installer & Visual Configurator (`web/` + GitHub Pages):** Added a zero-dependency native WebUSB ADB static web app (`https://thomasya.github.io/hid-thing/`, deployed automatically via `.github/workflows/pages.yml`) with step-by-step Thing Labs flashing instructions, one-click standalone install/update, Spotify removal, and live visual `config.json` editing directly from Chrome or Edge.
 - **Annotated Hardware & HUD Render:** Added [docs/assets/carthing-overview.svg](docs/assets/carthing-overview.svg) to `README.md` showing Trackpad and Keyboard modes with all physical button and dial callouts.
 - **User Configuration (`config.json`):** Added zero-dependency JSON configuration for `device_name`, boolean `modes` selection (`vertical_touchpad`, `horizontal_touchpad`, `keyboard`), `touchpad` sensitivity/deadzone/scroll/pinch tuning, and per-mode custom `buttons` mappings (with `shift_label` / `shift_action` support).
 - **Expanded Custom Key & Consumer Actions:** Added support for `f1`–`f24`, numpad keys, extended navigation/symbol keys, right-side modifiers, expanded media/system consumer actions (`brightness_up`/`down`, `play_pause`, `mute`, `ac_home`, `ac_back`, etc.), and raw hex escape hatches (`key:0xNN`, `consumer:0xNNNN`).

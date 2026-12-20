@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Car Thing HID — Web Installer &amp; Configurator</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -30,11 +30,29 @@
       <strong>WebUSB unavailable:</strong> Open this page in <strong>Chrome, Edge, or Brave</strong> over HTTPS (or localhost) to connect directly to your Car Thing. You can still edit and download <code>config.json</code> below.
     </div>
 
-    <!-- Step 1: Device Connection & One-Click Actions -->
+    <!-- Step 1: First-Time Firmware Flashing Instructions -->
+    <section class="card">
+      <details class="setup-details" open>
+        <summary class="setup-summary">
+          <div>
+            <h2>1. Flash Thing Labs Stock ADB Image onto Car Thing <span class="muted-tag">(First-Time Setup)</span></h2>
+            <p class="muted">Skip this step if your Car Thing is already running the Thing Labs ADB image.</p>
+          </div>
+        </summary>
+        <ol class="step-list">
+          <li>Unplug the Car Thing.</li>
+          <li>Hold down <strong>Preset Buttons 1 &amp; 4</strong> (leftmost and rightmost top buttons) while plugging the USB-C cable into your PC. Hold for 3–5 seconds, then release (the screen stays black).</li>
+          <li>Open <a href="https://terbium.app" target="_blank" rel="noopener">terbium.app</a> in Chrome/Edge, connect to <code>GX-CHIP</code> (on Windows, install the <strong>WinUSB</strong> driver via <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a> for <code>GX-CHIP</code> and for <code>superbird</code> when it enters fastboot), and flash the <a href="https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP?tab=versions" target="_blank" rel="noopener"><strong>Thing Labs modded stock ADB image</strong></a>.</li>
+          <li>Let the Car Thing reboot normally into Linux (do <strong>not</strong> hold buttons on reboot).</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Step 2: Device Connection & One-Click Actions -->
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>1. Device &amp; Installer</h2>
+          <h2>2. Device &amp; Installer</h2>
           <p class="muted">Plug in your Thing Labs ADB-flashed Car Thing via a USB-C data cable. On Windows, close any local <code>adb.exe</code> first (<code>adb kill-server</code>).</p>
         </div>
         <span class="status-pill" id="deviceStatus">Not connected</span>
@@ -75,11 +93,11 @@
       </div>
     </section>
 
-    <!-- Step 2: Visual config.json Configurator -->
+    <!-- Step 3: Visual config.json Configurator -->
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>2. Visual Configurator (<code>config.json</code>)</h2>
+          <h2>3. Visual Configurator (<code>config.json</code>)</h2>
           <p class="muted">Customize Bluetooth name, enabled modes, touchpad feel, and hardware button shortcuts.</p>
         </div>
         <div class="head-btns">
