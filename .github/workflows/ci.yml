@@ -22,6 +22,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Install Ruff
         run: python -m pip install --upgrade ruff
 
@@ -49,8 +54,12 @@ jobs:
       - name: Run Python lint
         run: ruff check src/ scripts/ tests/ ecosystems/
 
-      - name: Verify Python syntax
-        run: python -m compileall -q src/ scripts/ tests/ ecosystems/
+      - name: Verify Python & JS syntax
+        run: |
+          python -m compileall -q src/ scripts/ tests/ ecosystems/
+          node --check ecosystems/deskthing/server/index.js
+          node --check ecosystems/deskthing/client/app.js
+          node --check web/app.js
 
       - name: Run unit & regression test suite
         run: python -m unittest discover -s tests -v

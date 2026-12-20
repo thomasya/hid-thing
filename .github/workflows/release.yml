@@ -28,6 +28,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Resolve release version
         id: ver
         shell: bash
@@ -44,13 +49,14 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Resolved release version: ${VERSION}"
 
-      - name: Stamp version in src/carthing_hid/__init__.py and web/index.html
+      - name: Stamp version in src/carthing_hid/__init__.py, web/index.html & DeskThing manifest
         shell: bash
         run: |
           python - <<'PY'
-          import pathlib, re
+          import json, pathlib, re
 
           version = "${{ steps.ver.outputs.version }}"
+          semver = version.lstrip("v")
 
           init_path = pathlib.Path("src/carthing_hid/__init__.py")
           init_text = init_path.read_text(encoding="utf-8")
@@ -78,6 +84,12 @@ jobs:
               raise SystemExit("Failed to locate versionBadge in web/index.html")
           web_path.write_text(web_updated, encoding="utf-8")
           print(f"Stamped versionBadge = {version!r} in {web_path}")
+
+          dt_manifest_path = pathlib.Path("ecosystems/deskthing/manifest.json")
+          dt_manifest = json.loads(dt_manifest_path.read_text(encoding="utf-8"))
+          dt_manifest["version"] = semver
+          dt_manifest_path.write_text(json.dumps(dt_manifest, indent=2) + "\n", encoding="utf-8")
+          print(f"Stamped DeskThing manifest version = {semver!r} in {dt_manifest_path}")
           PY
 
       - name: Commit & tag release (workflow_dispatch only)
@@ -87,8 +99,8 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain src/carthing_hid/__init__.py web/index.html)" ]; then
-            git add src/carthing_hid/__init__.py web/index.html
+          if [ -n "$(git status --porcelain src/carthing_hid/__init__.py web/index.html ecosystems/deskthing/manifest.json)" ]; then
+            git add src/carthing_hid/__init__.py web/index.html ecosystems/deskthing/manifest.json
             git commit -m "release: ${VERSION} [skip ci]"
             git push origin HEAD:main
           fi
@@ -102,6 +114,9 @@ jobs:
           python -m pip install --upgrade ruff
           ruff check src/ scripts/ tests/ ecosystems/
           python -m compileall -q src/ scripts/ tests/ ecosystems/
+          node --check ecosystems/deskthing/server/index.js
+          node --check ecosystems/deskthing/client/app.js
+          node --check web/app.js
           python -m unittest discover -s tests -v
 
       - name: Package release archives (Standalone + DeskThing)
@@ -110,7 +125,7 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           STAGE="dist/hid-thing-${VERSION}"
           mkdir -p "${STAGE}/scripts" "${STAGE}/src"
-          cp scripts/run_hid.py scripts/install_standalone.ps1 scripts/remove_spotify.sh "${STAGE}/scripts/"
+          cp scripts/run_hid.py scripts/install_standalone.ps1 scripts/remove_spotify.sh scripts/restore_deskthing.sh "${STAGE}/scripts/"
           cp -r src/carthing_hid "${STAGE}/src/"
           find "${STAGE}" -name "__pycache__" -type d -exec rm -rf {} +
           cp README.md config.json "${STAGE}/"
