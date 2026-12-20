@@ -1,0 +1,53 @@
+name: CI - Format & Lint
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  format-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ruff
+        run: python -m pip install --upgrade ruff
+
+      - name: Format Python files (on push)
+        if: github.event_name == 'push'
+        run: |
+          ruff format scripts/
+          ruff check --select I --fix scripts/
+
+      - name: Commit formatted files (if changed)
+        if: github.event_name == 'push'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add scripts/
+            git commit -m "style: format Python files [skip ci]"
+            git push
+          fi
+
+      - name: Check formatting (on PR)
+        if: github.event_name == 'pull_request'
+        run: ruff format --check scripts/
+
+      - name: Run Python lint
+        run: ruff check scripts/
+
+      - name: Verify Python syntax
+        run: python -m py_compile scripts/run_hid.py scripts/hid_ui.py

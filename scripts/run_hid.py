@@ -11,38 +11,38 @@ Features:
   • Auto-patches BlueZ 5.49 discoverability crash on-device and runs user-space L2CAP HID (PSM 17 & 19)
 """
 
-import os
-import sys
-import glob
-import pty
-import time
-import select
-import struct
-import socket
-import threading
-import subprocess
 import ctypes
+import glob
+import os
+import pty
+import select
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
 
 # Confirmed Hardware Device Nodes
-DEV_TOUCH   = "/dev/input/event3"
-DEV_DIAL    = "/dev/input/event1"
+DEV_TOUCH = "/dev/input/event3"
+DEV_DIAL = "/dev/input/event1"
 DEV_BUTTONS = "/dev/input/event0"
 BLUETOOTHD_BIN = "/usr/libexec/bluetooth/bluetoothd"
 BLUETOOTHD_PATCH_OFFSET = 0x4BF38
-BLUETOOTHD_PATCH_ORIG   = bytes.fromhex("980094e51ad8ffeb")
-BLUETOOTHD_PATCH_NOP    = bytes.fromhex("0000a0e10000a0e1")
+BLUETOOTHD_PATCH_ORIG = bytes.fromhex("980094e51ad8ffeb")
+BLUETOOTHD_PATCH_NOP = bytes.fromhex("0000a0e10000a0e1")
 
 # Bluetooth Constants
-L2CAP_PSM_CONTROL   = 0x0011  # PSM 17
+L2CAP_PSM_CONTROL = 0x0011  # PSM 17
 L2CAP_PSM_INTERRUPT = 0x0013  # PSM 19
-SOL_BLUETOOTH       = 274
-BT_SECURITY         = 4
-BT_SECURITY_MEDIUM  = 2
+SOL_BLUETOOTH = 274
+BT_SECURITY = 4
+BT_SECURITY_MEDIUM = 2
 
 HID_PREFIX_DATA_INPUT = 0xA1
-REPORT_ID_KEYBOARD    = 0x01
-REPORT_ID_MOUSE       = 0x02
-REPORT_ID_CONSUMER    = 0x03
+REPORT_ID_KEYBOARD = 0x01
+REPORT_ID_MOUSE = 0x02
+REPORT_ID_CONSUMER = 0x03
 
 # Linux Evdev Constants
 EV_SYN = 0x00
@@ -50,40 +50,40 @@ EV_KEY = 0x01
 EV_REL = 0x02
 EV_ABS = 0x03
 
-ABS_X              = 0x00
-ABS_Y              = 0x01
-ABS_MT_SLOT        = 0x2F  # 47
-ABS_MT_POSITION_X  = 0x35  # 53
-ABS_MT_POSITION_Y  = 0x36  # 54
+ABS_X = 0x00
+ABS_Y = 0x01
+ABS_MT_SLOT = 0x2F  # 47
+ABS_MT_POSITION_X = 0x35  # 53
+ABS_MT_POSITION_Y = 0x36  # 54
 ABS_MT_TRACKING_ID = 0x39  # 57
 
-BTN_TOUCH     = 0x14A  # 330
-BTN_0         = 0x100  # 256
-KEY_ESC_BTN   = 1      # Car Thing Back button
-KEY_ENTER     = 28     # Dial press
-KEY_MUTE_BTN  = 50     # Car Thing 5th side button (mute/settings)
-KEY_BACK      = 158
+BTN_TOUCH = 0x14A  # 330
+BTN_0 = 0x100  # 256
+KEY_ESC_BTN = 1  # Car Thing Back button
+KEY_ENTER = 28  # Dial press
+KEY_MUTE_BTN = 50  # Car Thing 5th side button (mute/settings)
+KEY_BACK = 158
 KEY_BACKSPACE = 14
-KEY_1         = 2
-KEY_2         = 3
-KEY_3         = 4
-KEY_4         = 5
+KEY_1 = 2
+KEY_2 = 3
+KEY_3 = 4
+KEY_4 = 5
 
-REL_X      = 0x00
-REL_Y      = 0x01
+REL_X = 0x00
+REL_Y = 0x01
 REL_HWHEEL = 0x06  # Confirmed bit 0x40 on rotary@0
-REL_DIAL   = 0x07
-REL_WHEEL  = 0x08
+REL_DIAL = 0x07
+REL_WHEEL = 0x08
 
-CONSUMER_VOL_UP   = 0x00E9
+CONSUMER_VOL_UP = 0x00E9
 CONSUMER_VOL_DOWN = 0x00EA
-CONSUMER_AC_BACK  = 0x0224  # Android/iOS System Back
+CONSUMER_AC_BACK = 0x0224  # Android/iOS System Back
 
 # USB HID Keyboard Modifiers & Usage IDs
-MOD_LEFT_CTRL  = 0x01
+MOD_LEFT_CTRL = 0x01
 MOD_LEFT_SHIFT = 0x02
-MOD_LEFT_ALT   = 0x04
-MOD_LEFT_GUI   = 0x08
+MOD_LEFT_ALT = 0x04
+MOD_LEFT_GUI = 0x08
 
 HID_KEY_A, HID_KEY_B, HID_KEY_C, HID_KEY_D, HID_KEY_E = 0x04, 0x05, 0x06, 0x07, 0x08
 HID_KEY_F, HID_KEY_G, HID_KEY_H, HID_KEY_I, HID_KEY_J = 0x09, 0x0A, 0x0B, 0x0C, 0x0D
@@ -95,24 +95,24 @@ HID_KEY_Z = 0x1D
 HID_KEY_1, HID_KEY_2, HID_KEY_3, HID_KEY_4, HID_KEY_5 = 0x1E, 0x1F, 0x20, 0x21, 0x22
 HID_KEY_6, HID_KEY_7, HID_KEY_8, HID_KEY_9, HID_KEY_0 = 0x23, 0x24, 0x25, 0x26, 0x27
 
-HID_KEY_ENTER      = 0x28
-HID_KEY_ESC        = 0x29
-HID_KEY_BACKSPACE  = 0x2A
-HID_KEY_TAB        = 0x2B
-HID_KEY_SPACE      = 0x2C
-HID_KEY_MINUS      = 0x2D
-HID_KEY_EQUAL      = 0x2E
-HID_KEY_LEFTBRACE  = 0x2F
+HID_KEY_ENTER = 0x28
+HID_KEY_ESC = 0x29
+HID_KEY_BACKSPACE = 0x2A
+HID_KEY_TAB = 0x2B
+HID_KEY_SPACE = 0x2C
+HID_KEY_MINUS = 0x2D
+HID_KEY_EQUAL = 0x2E
+HID_KEY_LEFTBRACE = 0x2F
 HID_KEY_RIGHTBRACE = 0x30
-HID_KEY_SEMICOLON  = 0x33
+HID_KEY_SEMICOLON = 0x33
 HID_KEY_APOSTROPHE = 0x34
-HID_KEY_COMMA      = 0x36
-HID_KEY_DOT        = 0x37
-HID_KEY_SLASH      = 0x38
-HID_KEY_RIGHT      = 0x4F
-HID_KEY_LEFT       = 0x50
-HID_KEY_DOWN       = 0x51
-HID_KEY_UP         = 0x52
+HID_KEY_COMMA = 0x36
+HID_KEY_DOT = 0x37
+HID_KEY_SLASH = 0x38
+HID_KEY_RIGHT = 0x4F
+HID_KEY_LEFT = 0x50
+HID_KEY_DOWN = 0x51
+HID_KEY_UP = 0x52
 
 
 class CarThingHID:
@@ -141,7 +141,7 @@ class CarThingHID:
         self.mode = "vertical_dial_top"  # 90° CCW vertical trackpad (dial on top)
         self.sens_x = 1.3
         self.sens_y = 1.3
-        self.deadzone_px = 1             # Reduced deadzone for instant response
+        self.deadzone_px = 1  # Reduced deadzone for instant response
 
         # Touch Tracking & Multi-Touch (2-finger) State
         self.touch_active = False
@@ -213,7 +213,16 @@ class CarThingHID:
         x, y = 8, 48
         for item in row1:
             w = item[5] if len(item) > 5 else 64
-            keys.append({"rect": (x, y, w, h), "label": item[0], "sym": item[1], "key": item[2], "sym_key": item[3], "sym_mod": item[4]})
+            keys.append(
+                {
+                    "rect": (x, y, w, h),
+                    "label": item[0],
+                    "sym": item[1],
+                    "key": item[2],
+                    "sym_key": item[3],
+                    "sym_mod": item[4],
+                }
+            )
             x += w + 6
 
         # Row 2: A..L (9 x 66px, gap 6, staggered) + ENTER (120px) -> x=24..792
@@ -232,7 +241,16 @@ class CarThingHID:
         x, y = 24, 146
         for item in row2:
             w = item[5] if len(item) > 5 else 66
-            keys.append({"rect": (x, y, w, h), "label": item[0], "sym": item[1], "key": item[2], "sym_key": item[3], "sym_mod": item[4]})
+            keys.append(
+                {
+                    "rect": (x, y, w, h),
+                    "label": item[0],
+                    "sym": item[1],
+                    "key": item[2],
+                    "sym_key": item[3],
+                    "sym_mod": item[4],
+                }
+            )
             x += w + 6
 
         # Row 3: SHIFT (96px) + Z..M , . ? (10 x 62px, gap 6) -> x=8..792
@@ -247,12 +265,21 @@ class CarThingHID:
             ("N", "]", HID_KEY_N, HID_KEY_RIGHTBRACE, 0),
             ("M", ";", HID_KEY_M, HID_KEY_SEMICOLON, 0),
             (",", ":", HID_KEY_COMMA, HID_KEY_SEMICOLON, MOD_LEFT_SHIFT),
-            (".", "\"", HID_KEY_DOT, HID_KEY_APOSTROPHE, MOD_LEFT_SHIFT),
+            (".", '"', HID_KEY_DOT, HID_KEY_APOSTROPHE, MOD_LEFT_SHIFT),
             ("?", "/", HID_KEY_SLASH, HID_KEY_SLASH, 0),
         ]
         x = 110
         for item in row3:
-            keys.append({"rect": (x, y, 62, h), "label": item[0], "sym": item[1], "key": item[2], "sym_key": item[3], "sym_mod": item[4]})
+            keys.append(
+                {
+                    "rect": (x, y, 62, h),
+                    "label": item[0],
+                    "sym": item[1],
+                    "key": item[2],
+                    "sym_key": item[3],
+                    "sym_mod": item[4],
+                }
+            )
             x += 68
 
         # Row 4: Modifiers + Space + Inverted-T Arrows -> x=8..792
@@ -260,18 +287,73 @@ class CarThingHID:
         keys.append({"rect": (8, y, 66, h), "label": "123", "sym": "ABC", "action": "toggle_sym"})
         keys.append({"rect": (80, y, 58, h), "label": "Ctrl", "sym": "Ctrl", "action": "toggle_ctrl"})
         keys.append({"rect": (144, y, 54, h), "label": "Alt", "sym": "Alt", "action": "toggle_alt"})
-        keys.append({"rect": (204, y, 244, h), "label": "Space", "sym": "Space", "key": HID_KEY_SPACE, "sym_key": HID_KEY_SPACE, "sym_mod": 0})
+        keys.append(
+            {
+                "rect": (204, y, 244, h),
+                "label": "Space",
+                "sym": "Space",
+                "key": HID_KEY_SPACE,
+                "sym_key": HID_KEY_SPACE,
+                "sym_mod": 0,
+            }
+        )
         keys.append({"rect": (454, y, 54, h), "label": "Win", "sym": "Win", "action": "toggle_gui"})
-        keys.append({"rect": (514, y, 56, h), "label": "Tab", "sym": "Tab", "key": HID_KEY_TAB, "sym_key": HID_KEY_TAB, "sym_mod": 0})
+        keys.append(
+            {
+                "rect": (514, y, 56, h),
+                "label": "Tab",
+                "sym": "Tab",
+                "key": HID_KEY_TAB,
+                "sym_key": HID_KEY_TAB,
+                "sym_mod": 0,
+            }
+        )
 
         # Inverted-T Arrow Cluster (Up / Down / Left / Right)
-        keys.append({"rect": (650, y, 68, 43), "label": "↑", "sym": "↑", "key": HID_KEY_UP, "sym_key": HID_KEY_UP, "sym_mod": 0})
-        keys.append({"rect": (578, y + 47, 68, 43), "label": "←", "sym": "←", "key": HID_KEY_LEFT, "sym_key": HID_KEY_LEFT, "sym_mod": 0})
-        keys.append({"rect": (650, y + 47, 68, 43), "label": "↓", "sym": "↓", "key": HID_KEY_DOWN, "sym_key": HID_KEY_DOWN, "sym_mod": 0})
-        keys.append({"rect": (722, y + 47, 68, 43), "label": "→", "sym": "→", "key": HID_KEY_RIGHT, "sym_key": HID_KEY_RIGHT, "sym_mod": 0})
+        keys.append(
+            {"rect": (650, y, 68, 43), "label": "↑", "sym": "↑", "key": HID_KEY_UP, "sym_key": HID_KEY_UP, "sym_mod": 0}
+        )
+        keys.append(
+            {
+                "rect": (578, y + 47, 68, 43),
+                "label": "←",
+                "sym": "←",
+                "key": HID_KEY_LEFT,
+                "sym_key": HID_KEY_LEFT,
+                "sym_mod": 0,
+            }
+        )
+        keys.append(
+            {
+                "rect": (650, y + 47, 68, 43),
+                "label": "↓",
+                "sym": "↓",
+                "key": HID_KEY_DOWN,
+                "sym_key": HID_KEY_DOWN,
+                "sym_mod": 0,
+            }
+        )
+        keys.append(
+            {
+                "rect": (722, y + 47, 68, 43),
+                "label": "→",
+                "sym": "→",
+                "key": HID_KEY_RIGHT,
+                "sym_key": HID_KEY_RIGHT,
+                "sym_mod": 0,
+            }
+        )
 
         keys.append({"rect": (622, 18, 120, 24), "label": "Trackpad", "sym": "Trackpad", "action": "toggle_mode"})
-        keys.append({"rect": (12, 449, 108, 24), "label": "Disconnect", "sym": "Disconnect", "action": "disconnect_bt", "only_connected": True})
+        keys.append(
+            {
+                "rect": (12, 449, 108, 24),
+                "label": "Disconnect",
+                "sym": "Disconnect",
+                "action": "disconnect_bt",
+                "only_connected": True,
+            }
+        )
         return keys
 
     def _sync_kbd_ui(self, action=None):
@@ -298,6 +380,7 @@ class CarThingHID:
             if script_dir not in sys.path:
                 sys.path.insert(0, script_dir)
             from hid_ui import WaylandUI
+
             # Wait briefly for Weston Wayland socket during early boot
             for _ in range(20):
                 if os.path.exists("/run/wayland/wayland-0"):
@@ -321,8 +404,12 @@ class CarThingHID:
 
         print("[1/5] Stopping stock Spotify app & starting HID UI...", flush=True)
         try:
-            subprocess.run(["supervisorctl", "stop", "superbird"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
-            subprocess.run(["supervisorctl", "stop", "all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+            subprocess.run(
+                ["supervisorctl", "stop", "superbird"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2
+            )
+            subprocess.run(
+                ["supervisorctl", "stop", "all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2
+            )
         except Exception:
             pass
 
@@ -349,8 +436,8 @@ class CarThingHID:
             with open(BLUETOOTHD_BIN, "rb") as f:
                 data = bytearray(f.read())
             off = BLUETOOTHD_PATCH_OFFSET
-            if data[off:off + len(BLUETOOTHD_PATCH_ORIG)] == BLUETOOTHD_PATCH_ORIG:
-                data[off:off + len(BLUETOOTHD_PATCH_NOP)] = BLUETOOTHD_PATCH_NOP
+            if data[off : off + len(BLUETOOTHD_PATCH_ORIG)] == BLUETOOTHD_PATCH_ORIG:
+                data[off : off + len(BLUETOOTHD_PATCH_NOP)] = BLUETOOTHD_PATCH_NOP
                 for target in (os.path.join(script_dir, "bluetoothd_patched"), "/tmp/bluetoothd_patched"):
                     try:
                         with open(target, "wb") as out:
@@ -370,7 +457,11 @@ class CarThingHID:
         bt_bin = self._ensure_patched_bluetoothd(script_dir)
         bt_conf = "/tmp/bt_hid_main.conf"
         print(f"[2/5] Starting BlueZ daemon ({bt_bin})...", flush=True)
-        subprocess.run(["killall", "-9", "bluetoothd", "bluetoothd_patched", "bluetoothctl"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["killall", "-9", "bluetoothd", "bluetoothd_patched", "bluetoothctl"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         subprocess.run(["rm", "-f", "/var/run/sdp"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         # Write isolated HID BlueZ config in /tmp so stock /etc/bluetooth/main.conf stays untouched
@@ -414,9 +505,7 @@ class CarThingHID:
         time.sleep(0.5)
 
         try:
-            self.bluez_proc = subprocess.Popen([
-                bt_bin, "-f", bt_conf, "-C", "-E", "-P", "input,dev_strategy", "-n"
-            ])
+            self.bluez_proc = subprocess.Popen([bt_bin, "-f", bt_conf, "-C", "-E", "-P", "input,dev_strategy", "-n"])
             time.sleep(1.2)
             print("      • BlueZ daemon running in user-space HID mode.", flush=True)
         except Exception as e:
@@ -425,18 +514,32 @@ class CarThingHID:
     def setup_bluetooth(self):
         print("[3/5] Configuring radio, SDP HID profile & pairing agent...", flush=True)
 
-        def _u8(v): return b"\x08" + struct.pack("!B", v)
-        def _u16(v): return b"\x09" + struct.pack("!H", v)
-        def _bool(v): return b"\x28" + struct.pack("!B", 1 if v else 0)
-        def _uuid16(v): return b"\x19" + struct.pack("!H", v)
+        def _u8(v):
+            return b"\x08" + struct.pack("!B", v)
+
+        def _u16(v):
+            return b"\x09" + struct.pack("!H", v)
+
+        def _bool(v):
+            return b"\x28" + struct.pack("!B", 1 if v else 0)
+
+        def _uuid16(v):
+            return b"\x19" + struct.pack("!H", v)
+
         def _text(v):
-            if isinstance(v, str): v = v.encode("utf-8")
-            if len(v) < 256: return b"\x25" + struct.pack("!B", len(v)) + v
-            else: return b"\x26" + struct.pack("!H", len(v)) + v
+            if isinstance(v, str):
+                v = v.encode("utf-8")
+            if len(v) < 256:
+                return b"\x25" + struct.pack("!B", len(v)) + v
+            else:
+                return b"\x26" + struct.pack("!H", len(v)) + v
+
         def _seq(items):
             c = b"".join(items)
-            if len(c) < 256: return b"\x35" + struct.pack("!B", len(c)) + c
-            else: return b"\x36" + struct.pack("!H", len(c)) + c
+            if len(c) < 256:
+                return b"\x35" + struct.pack("!B", len(c)) + c
+            else:
+                return b"\x36" + struct.pack("!H", len(c)) + c
 
         # Validated Combo HID Descriptor (Keyboard + Mouse + Consumer)
         # 1. Keyboard (Report ID 1) with LED output report
@@ -448,32 +551,58 @@ class CarThingHID:
             "050c0901a1018503150026ff0319002aff03751095018100c0"
         )
 
-        record = _seq([
-            _u16(0x0001), _seq([_uuid16(0x1124)]),
-            _u16(0x0004), _seq([_seq([_uuid16(0x0100), _u16(17)]), _seq([_uuid16(0x0011)])]),
-            _u16(0x0005), _seq([_uuid16(0x1002)]),  # BrowseGroupList: PublicBrowseRoot
-            _u16(0x0006), _seq([_u16(0x656e), _u16(0x006a), _u16(0x0100)]),
-            _u16(0x0009), _seq([_seq([_uuid16(0x1124), _u16(0x0100)])]),
-            _u16(0x000d), _seq([_seq([_seq([_uuid16(0x0100), _u16(19)]), _seq([_uuid16(0x0011)])])]),
-            _u16(0x0100), _text("Car Thing"),
-            _u16(0x0101), _text("Car Thing Trackpad & Dial"),
-            _u16(0x0102), _text("Spotify"),
-            _u16(0x0200), _u16(0x0100),             # HIDDeviceReleaseNumber (UINT16)
-            _u16(0x0201), _u16(0x0111),             # HIDParserVersion (UINT16)
-            _u16(0x0202), _u8(0xc0),                # HIDDeviceSubclass (UINT8: Combo Keyboard/Mouse)
-            _u16(0x0203), _u8(0x00),                # HIDCountryCode (UINT8)
-            _u16(0x0204), _bool(True),              # HIDVirtualCable (BOOLEAN)
-            _u16(0x0205), _bool(True),              # HIDReconnectInitiate (BOOLEAN)
-            _u16(0x0206), _seq([_seq([_u8(0x22), _text(report_desc)])]),
-            _u16(0x0207), _seq([_seq([_u16(0x0409), _u16(0x0100)])]),
-            _u16(0x0208), _bool(False),             # HIDSDPDisable (BOOLEAN)
-            _u16(0x0209), _bool(False),             # HIDBatteryPower (BOOLEAN)
-            _u16(0x020a), _bool(True),              # HIDRemoteWake (BOOLEAN)
-            _u16(0x020b), _u16(0x0100),             # HIDProfileVersion (UINT16)
-            _u16(0x020c), _u16(0x1f40),             # HIDSupervisionTimeout (UINT16)
-            _u16(0x020d), _bool(True),              # HIDNormallyConnectable (BOOLEAN)
-            _u16(0x020e), _bool(True),              # HIDBootDevice (BOOLEAN)
-        ])
+        record = _seq(
+            [
+                _u16(0x0001),
+                _seq([_uuid16(0x1124)]),
+                _u16(0x0004),
+                _seq([_seq([_uuid16(0x0100), _u16(17)]), _seq([_uuid16(0x0011)])]),
+                _u16(0x0005),
+                _seq([_uuid16(0x1002)]),  # BrowseGroupList: PublicBrowseRoot
+                _u16(0x0006),
+                _seq([_u16(0x656E), _u16(0x006A), _u16(0x0100)]),
+                _u16(0x0009),
+                _seq([_seq([_uuid16(0x1124), _u16(0x0100)])]),
+                _u16(0x000D),
+                _seq([_seq([_seq([_uuid16(0x0100), _u16(19)]), _seq([_uuid16(0x0011)])])]),
+                _u16(0x0100),
+                _text("Car Thing"),
+                _u16(0x0101),
+                _text("Car Thing Trackpad & Dial"),
+                _u16(0x0102),
+                _text("Spotify"),
+                _u16(0x0200),
+                _u16(0x0100),  # HIDDeviceReleaseNumber (UINT16)
+                _u16(0x0201),
+                _u16(0x0111),  # HIDParserVersion (UINT16)
+                _u16(0x0202),
+                _u8(0xC0),  # HIDDeviceSubclass (UINT8: Combo Keyboard/Mouse)
+                _u16(0x0203),
+                _u8(0x00),  # HIDCountryCode (UINT8)
+                _u16(0x0204),
+                _bool(True),  # HIDVirtualCable (BOOLEAN)
+                _u16(0x0205),
+                _bool(True),  # HIDReconnectInitiate (BOOLEAN)
+                _u16(0x0206),
+                _seq([_seq([_u8(0x22), _text(report_desc)])]),
+                _u16(0x0207),
+                _seq([_seq([_u16(0x0409), _u16(0x0100)])]),
+                _u16(0x0208),
+                _bool(False),  # HIDSDPDisable (BOOLEAN)
+                _u16(0x0209),
+                _bool(False),  # HIDBatteryPower (BOOLEAN)
+                _u16(0x020A),
+                _bool(True),  # HIDRemoteWake (BOOLEAN)
+                _u16(0x020B),
+                _u16(0x0100),  # HIDProfileVersion (UINT16)
+                _u16(0x020C),
+                _u16(0x1F40),  # HIDSupervisionTimeout (UINT16)
+                _u16(0x020D),
+                _bool(True),  # HIDNormallyConnectable (BOOLEAN)
+                _u16(0x020E),
+                _bool(True),  # HIDBootDevice (BOOLEAN)
+            ]
+        )
 
         # Register SDP record via libbluetooth.so
         sdp_registered = False
@@ -483,8 +612,8 @@ class CarThingHID:
             class bdaddr_t(ctypes.Structure):
                 _fields_ = [("b", ctypes.c_uint8 * 6)]
 
-            BDADDR_ANY   = bdaddr_t((ctypes.c_uint8 * 6)(0, 0, 0, 0, 0, 0))
-            BDADDR_LOCAL = bdaddr_t((ctypes.c_uint8 * 6)(0, 0, 0, 0xff, 0xff, 0xff))
+            BDADDR_ANY = bdaddr_t((ctypes.c_uint8 * 6)(0, 0, 0, 0, 0, 0))
+            BDADDR_LOCAL = bdaddr_t((ctypes.c_uint8 * 6)(0, 0, 0, 0xFF, 0xFF, 0xFF))
 
             self.libbt.sdp_connect.argtypes = [ctypes.POINTER(bdaddr_t), ctypes.POINTER(bdaddr_t), ctypes.c_uint32]
             self.libbt.sdp_connect.restype = ctypes.c_void_p
@@ -536,8 +665,7 @@ class CarThingHID:
             master, slave = pty.openpty()
             self.agent_master = master
             self.agent_proc = subprocess.Popen(
-                ["bluetoothctl"],
-                stdin=slave, stdout=slave, stderr=slave, close_fds=True
+                ["bluetoothctl"], stdin=slave, stdout=slave, stderr=slave, close_fds=True
             )
             os.close(slave)
             time.sleep(0.5)
@@ -604,23 +732,31 @@ class CarThingHID:
         for attempt in range(5):
             try:
                 if self.s_ctrl:
-                    try: self.s_ctrl.close()
-                    except Exception: pass
+                    try:
+                        self.s_ctrl.close()
+                    except Exception:
+                        pass
                 if self.s_intr:
-                    try: self.s_intr.close()
-                    except Exception: pass
+                    try:
+                        self.s_intr.close()
+                    except Exception:
+                        pass
 
                 self.s_ctrl = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP)
                 self.s_ctrl.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                try: self.s_ctrl.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
-                except Exception: pass
+                try:
+                    self.s_ctrl.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
+                except Exception:
+                    pass
                 self.s_ctrl.bind(("00:00:00:00:00:00", L2CAP_PSM_CONTROL))
                 self.s_ctrl.listen(1)
 
                 self.s_intr = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP)
                 self.s_intr.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                try: self.s_intr.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
-                except Exception: pass
+                try:
+                    self.s_intr.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
+                except Exception:
+                    pass
                 self.s_intr.bind(("00:00:00:00:00:00", L2CAP_PSM_INTERRUPT))
                 self.s_intr.listen(1)
                 break
@@ -654,11 +790,13 @@ class CarThingHID:
                     else:
                         sock.send(b"\x02")  # HANDSHAKE ERR_INVALID_REP_ID
                 elif msg_type == 0x80:  # GET_PROTOCOL
-                    sock.send(b"\xA0\x01")  # DATA: 1 (Report Protocol)
+                    sock.send(b"\xa0\x01")  # DATA: 1 (Report Protocol)
                 else:
                     # HANDSHAKE SUCCESS (0x00) for SET_REPORT, SET_IDLE, SET_PROTOCOL, HID_CONTROL
-                    try: sock.send(b"\x00")
-                    except Exception: pass
+                    try:
+                        sock.send(b"\x00")
+                    except Exception:
+                        pass
             except Exception:
                 break
         print("[!] Control channel closed.", flush=True)
@@ -667,8 +805,10 @@ class CarThingHID:
         self._ui_update(connected=False, host_name="")
         self.c_ctrl = None
         if self.c_intr:
-            try: self.c_intr.close()
-            except Exception: pass
+            try:
+                self.c_intr.close()
+            except Exception:
+                pass
             self.c_intr = None
 
     def check_inbound_connection(self):
@@ -699,9 +839,13 @@ class CarThingHID:
             self.is_connected = True
             self.paired_host_name = self._get_host_name(self.paired_host_mac)
             self.paired_host_is_phone = self._is_phone_host(self.paired_host_mac)
-            self._ui_update(connected=True, host_mac=self.paired_host_mac or "", host_name=self.paired_host_name, action="CONNECTED")
+            self._ui_update(
+                connected=True, host_mac=self.paired_host_mac or "", host_name=self.paired_host_name, action="CONNECTED"
+            )
             print("\n" + "=" * 68)
-            print(f"  [SUCCESS] Bluetooth HID Connection ESTABLISHED to {self.paired_host_name} ({self.paired_host_mac})!")
+            print(
+                f"  [SUCCESS] Bluetooth HID Connection ESTABLISHED to {self.paired_host_name} ({self.paired_host_mac})!"
+            )
             print(f"            Active Orientation: {self.mode.upper()}")
             print("            Swipe screen to move cursor. Spin dial to scroll.")
             print("=" * 68 + "\n")
@@ -767,8 +911,8 @@ class CarThingHID:
             adapter_mac = self._get_adapter_mac()
             pattern = (
                 f"/var/lib/bluetooth/{adapter_mac}/??:??:??:??:??:??/info"
-                if adapter_mac else
-                "/var/lib/bluetooth/??:??:??:??:??:??/??:??:??:??:??:??/info"
+                if adapter_mac
+                else "/var/lib/bluetooth/??:??:??:??:??:??/??:??:??:??:??:??/info"
             )
             paths = sorted(glob.glob(pattern), key=lambda p: os.path.getmtime(p), reverse=True)
             for info_path in paths:
@@ -796,19 +940,25 @@ class CarThingHID:
         self.paired_host_name = ""
         self.held_mouse_buttons = 0
         if self.c_ctrl:
-            try: self.c_ctrl.close()
-            except Exception: pass
+            try:
+                self.c_ctrl.close()
+            except Exception:
+                pass
             self.c_ctrl = None
         if self.c_intr:
-            try: self.c_intr.close()
-            except Exception: pass
+            try:
+                self.c_intr.close()
+            except Exception:
+                pass
             self.c_intr = None
         self._ui_update(connected=False, host_name="", btn_held=None)
         if mac:
             # Drop ACL link cleanly so host (Windows/Android) sees immediate disconnect
             def _drop_acl(target):
                 try:
-                    subprocess.run(["hcitool", "dc", target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+                    subprocess.run(
+                        ["hcitool", "dc", target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2
+                    )
                 except Exception:
                     pass
                 try:
@@ -816,6 +966,7 @@ class CarThingHID:
                         os.write(self.agent_master, f"disconnect {target}\n".encode("utf-8"))
                 except Exception:
                     pass
+
             threading.Thread(target=_drop_acl, args=(mac,), daemon=True).start()
 
     def connect_outbound(self, target_mac):
@@ -850,18 +1001,25 @@ class CarThingHID:
             self.paired_host_is_phone = self._is_phone_host(target_mac)
             self._ui_update(connected=True, host_mac=target_mac, host_name=self.paired_host_name, action="CONNECTED")
             print("\n" + "=" * 68, flush=True)
-            print(f"  [SUCCESS] Bluetooth HID Outbound Connection ESTABLISHED to {self.paired_host_name} ({target_mac})!", flush=True)
+            print(
+                f"  [SUCCESS] Bluetooth HID Outbound Connection ESTABLISHED to {self.paired_host_name} ({target_mac})!",
+                flush=True,
+            )
             print(f"            Active Orientation: {self.mode.upper()}", flush=True)
             print("            Swipe screen to move cursor. Spin dial to scroll.", flush=True)
             print("=" * 68 + "\n", flush=True)
         except Exception:
             if self.c_ctrl:
-                try: self.c_ctrl.close()
-                except Exception: pass
+                try:
+                    self.c_ctrl.close()
+                except Exception:
+                    pass
                 self.c_ctrl = None
             if self.c_intr:
-                try: self.c_intr.close()
-                except Exception: pass
+                try:
+                    self.c_intr.close()
+                except Exception:
+                    pass
                 self.c_intr = None
 
     def send_mouse(self, buttons=0, dx=0, dy=0, wheel=0):
@@ -891,7 +1049,7 @@ class CarThingHID:
         if not self.is_connected or not self.c_intr:
             return
         down = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, modifiers & 0xFF, 0x00, keycode & 0xFF, 0, 0, 0, 0, 0])
-        up   = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, 0, 0, 0, 0, 0, 0, 0, 0])
+        up = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, 0, 0, 0, 0, 0, 0, 0, 0])
         try:
             self.c_intr.send(down)
             time.sleep(0.015)
@@ -903,8 +1061,10 @@ class CarThingHID:
         if not self.is_connected or not self.c_intr:
             return
         ctrl_down = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, MOD_LEFT_CTRL, 0, 0, 0, 0, 0, 0, 0])
-        ctrl_up   = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, 0, 0, 0, 0, 0, 0, 0, 0])
-        wheel_pkt = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_MOUSE, 0, 0, 0, max(-127, min(127, int(wheel_step))) & 0xFF])
+        ctrl_up = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, 0, 0, 0, 0, 0, 0, 0, 0])
+        wheel_pkt = bytes(
+            [HID_PREFIX_DATA_INPUT, REPORT_ID_MOUSE, 0, 0, 0, max(-127, min(127, int(wheel_step))) & 0xFF]
+        )
         try:
             self.c_intr.send(ctrl_down)
             time.sleep(0.008)
@@ -989,10 +1149,14 @@ class CarThingHID:
             return
 
         mods = 0
-        if self.kbd_ctrl:  mods |= MOD_LEFT_CTRL
-        if self.kbd_shift: mods |= MOD_LEFT_SHIFT
-        if self.kbd_alt:   mods |= MOD_LEFT_ALT
-        if self.kbd_gui:   mods |= MOD_LEFT_GUI
+        if self.kbd_ctrl:
+            mods |= MOD_LEFT_CTRL
+        if self.kbd_shift:
+            mods |= MOD_LEFT_SHIFT
+        if self.kbd_alt:
+            mods |= MOD_LEFT_ALT
+        if self.kbd_gui:
+            mods |= MOD_LEFT_GUI
 
         if self.kbd_symbols:
             keycode = k.get("sym_key", 0)
@@ -1099,7 +1263,12 @@ class CarThingHID:
         if not self.two_finger_active:
             return
         duration_ms = (time.time() - self.two_finger_start) * 1000.0
-        if (self.two_finger_gesture is None) and (not self.two_finger_moved) and (self.two_finger_max_delta <= 6.0) and duration_ms < 220.0:
+        if (
+            (self.two_finger_gesture is None)
+            and (not self.two_finger_moved)
+            and (self.two_finger_max_delta <= 6.0)
+            and duration_ms < 220.0
+        ):
             print("[*] [2-Finger Tap] -> Mouse Right Click")
             self._ui_update(btn_flash=2)
             self.send_mouse(buttons=0x02, dx=0, dy=0, wheel=0)
@@ -1185,8 +1354,7 @@ class CarThingHID:
 
         duration_ms = (time.time() - self.touch_start_time) * 1000.0
         if (not self.has_moved) and duration_ms < 320.0:
-            # Check if user tapped the "Disconnect" button on Trackpad page (vertical or horizontal)
-            # Check if user tapped the "Disconnect" button on Trackpad page (same physical corner in both V & H trackpad)
+            # Check if user tapped the "Disconnect" button on Trackpad page (same corner in V & H trackpad)
             if self.is_connected and self.last_x is not None and self.last_y is not None:
                 vx = 479 - self.last_x
                 vy = 799 - self.last_y
@@ -1249,7 +1417,6 @@ class CarThingHID:
                         target_mac = hosts[self.outbound_host_idx % len(hosts)]
                         self.outbound_host_idx = (self.outbound_host_idx + 1) % len(hosts)
                         self.connect_outbound(target_mac)
-
 
             # Poll inputs at 200Hz (0.005s) for smooth response
             try:

@@ -5,16 +5,16 @@ Uses native /usr/lib/libcairo.so.2 via ctypes for crisp anti-aliased DejaVu Sans
 typography, rounded keycaps, and smooth touch feedback with zero Python dependencies.
 """
 
-import os
-import math
-import mmap
-import time
 import array
 import ctypes
+import math
+import mmap
+import os
 import select
 import socket
 import struct
 import threading
+import time
 
 
 # Colors as (R, G, B) floats 0.0..1.0
@@ -26,23 +26,23 @@ def _rgb(hex_val):
     )
 
 
-COL_BG         = _rgb(0x0D1117)
-COL_PANEL      = _rgb(0x161B22)
-COL_PAD_BG     = _rgb(0x11161E)
-COL_KEY_BG     = _rgb(0x1C2330)
-COL_BORDER     = _rgb(0x2D3748)
-COL_DOT        = _rgb(0x243042)
-COL_TEXT       = _rgb(0xF0F6FC)
-COL_MUTED      = _rgb(0x8B949E)
-COL_GREEN      = _rgb(0x1DB954)
+COL_BG = _rgb(0x0D1117)
+COL_PANEL = _rgb(0x161B22)
+COL_PAD_BG = _rgb(0x11161E)
+COL_KEY_BG = _rgb(0x1C2330)
+COL_BORDER = _rgb(0x2D3748)
+COL_DOT = _rgb(0x243042)
+COL_TEXT = _rgb(0xF0F6FC)
+COL_MUTED = _rgb(0x8B949E)
+COL_GREEN = _rgb(0x1DB954)
 COL_GREEN_CORE = _rgb(0x7EE787)
-COL_BLUE       = _rgb(0x2F81F7)
-COL_BLUE_CORE  = _rgb(0x79C0FF)
-COL_AMBER      = _rgb(0xE3B341)
-COL_RED        = _rgb(0xF85149)
-COL_RED_BG     = _rgb(0x301618)
-COL_CYAN       = _rgb(0x39C5CF)
-COL_ACCENT_BG  = _rgb(0x1B2838)
+COL_BLUE = _rgb(0x2F81F7)
+COL_BLUE_CORE = _rgb(0x79C0FF)
+COL_AMBER = _rgb(0xE3B341)
+COL_RED = _rgb(0xF85149)
+COL_RED_BG = _rgb(0x301618)
+COL_CYAN = _rgb(0x39C5CF)
+COL_ACCENT_BG = _rgb(0x1B2838)
 
 CAIRO_FORMAT_RGB24 = 1
 CAIRO_FONT_SLANT_NORMAL = 0
@@ -67,7 +67,11 @@ class _CairoBindings:
         self.lib = lib
 
         lib.cairo_image_surface_create_for_data.argtypes = [
-            ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
         ]
         lib.cairo_image_surface_create_for_data.restype = ctypes.c_void_p
         lib.cairo_surface_flush.argtypes = [ctypes.c_void_p]
@@ -85,17 +89,30 @@ class _CairoBindings:
 
         lib.cairo_set_source_rgb.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_double, ctypes.c_double]
         lib.cairo_set_source_rgba.argtypes = [
-            ctypes.c_void_p, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double
+            ctypes.c_void_p,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
         ]
         lib.cairo_set_line_width.argtypes = [ctypes.c_void_p, ctypes.c_double]
 
         lib.cairo_new_sub_path.argtypes = [ctypes.c_void_p]
         lib.cairo_close_path.argtypes = [ctypes.c_void_p]
         lib.cairo_rectangle.argtypes = [
-            ctypes.c_void_p, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double
+            ctypes.c_void_p,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
         ]
         lib.cairo_arc.argtypes = [
-            ctypes.c_void_p, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double
+            ctypes.c_void_p,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
         ]
         lib.cairo_fill.argtypes = [ctypes.c_void_p]
         lib.cairo_fill_preserve.argtypes = [ctypes.c_void_p]
@@ -114,7 +131,7 @@ class WaylandUI:
     BUF_W = 800
     BUF_H = 480
     FONT_FAMILY = b"DejaVu Sans"
-    APP_VERSION = "v0.0.0"
+    APP_VERSION = "v0.0.1"
 
     def __init__(self, runtime_dir="/run/wayland"):
         self.runtime_dir = runtime_dir
@@ -144,14 +161,14 @@ class WaylandUI:
         self.host_name = ""
         self.action_text = ""
         self.action_until = 0.0
-        self.touch_pos = None       # (raw_x, raw_y) finger 1
-        self.touch_pos2 = None      # (raw_x, raw_y) finger 2
+        self.touch_pos = None  # (raw_x, raw_y) finger 1
+        self.touch_pos2 = None  # (raw_x, raw_y) finger 2
         self.last_touch_pos = None  # remembered for blue left-click flash
         self.touch_active = False
         self.left_click_until = 0.0
-        self.btn_flash = None       # 1..7 for physical button highlight
+        self.btn_flash = None  # 1..7 for physical button highlight
         self.btn_flash_until = 0.0
-        self.btn_held = None        # 1 or 2 while LCLK/RCLK is physically held
+        self.btn_held = None  # 1 or 2 while LCLK/RCLK is physically held
         self.kbd_keys = []
         self.kbd_state = {
             "shift": False,
@@ -179,10 +196,7 @@ class WaylandUI:
         hdr = struct.pack("<II", obj_id, (size << 16) | (opcode & 0xFFFF))
         msg = hdr + payload
         if fds:
-            self.sock.sendmsg(
-                [msg],
-                [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array("i", fds).tobytes())]
-            )
+            self.sock.sendmsg([msg], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array("i", fds).tobytes())])
         else:
             self.sock.sendall(msg)
 
@@ -240,7 +254,7 @@ class WaylandUI:
             self.sock.connect(sock_path)
 
             reg_id = self._alloc_id()  # 2
-            cb_id = self._alloc_id()   # 3
+            cb_id = self._alloc_id()  # 3
             self._send(1, 1, struct.pack("<I", reg_id))
             self._send(1, 0, struct.pack("<I", cb_id))
 
@@ -283,10 +297,7 @@ class WaylandUI:
             self._send(shm_id, 0, struct.pack("<Ii", pool_id, shm_size), fds=[self.shm_fd])
 
             self.buffer_id = self._alloc_id()
-            self._send(
-                pool_id, 0,
-                struct.pack("<IiiiiI", self.buffer_id, 0, self.BUF_W, self.BUF_H, stride, 1)
-            )
+            self._send(pool_id, 0, struct.pack("<IiiiiI", self.buffer_id, 0, self.BUF_W, self.BUF_H, stride, 1))
 
             self.ready = True
             self.render()
@@ -450,8 +461,10 @@ class WaylandUI:
             last_touch_pos = self.last_touch_pos
             touch_active = self.touch_active
             left_click_flash = (now < self.left_click_until) or (self.btn_held == 1)
-            active_btn = self.btn_held if self.btn_held is not None else (
-                self.btn_flash if (self.btn_flash is not None and now < self.btn_flash_until) else None
+            active_btn = (
+                self.btn_held
+                if self.btn_held is not None
+                else (self.btn_flash if (self.btn_flash is not None and now < self.btn_flash_until) else None)
             )
             kbd_keys = list(self.kbd_keys)
             kbd_state = dict(self.kbd_state)
@@ -464,9 +477,24 @@ class WaylandUI:
             # and rotate only the center touch area instructions when in horizontal_touchpad mode
             c.cairo_translate(self.cr, 800.0, 0.0)
             c.cairo_rotate(self.cr, math.pi / 2.0)
-            self._render_trackpad(480, 800, mode == "vertical_dial_top", connected, host_name, action_text, touch_pos, touch_pos2, last_touch_pos, touch_active, left_click_flash, active_btn)
+            self._render_trackpad(
+                480,
+                800,
+                mode == "vertical_dial_top",
+                connected,
+                host_name,
+                action_text,
+                touch_pos,
+                touch_pos2,
+                last_touch_pos,
+                touch_active,
+                left_click_flash,
+                active_btn,
+            )
         else:
-            self._render_keyboard(800, 480, connected, host_name, action_text, kbd_keys, kbd_state, touch_pos, touch_active, active_btn)
+            self._render_keyboard(
+                800, 480, connected, host_name, action_text, kbd_keys, kbd_state, touch_pos, touch_active, active_btn
+            )
 
         c.cairo_surface_flush(self.c_surf)
         try:
@@ -479,7 +507,9 @@ class WaylandUI:
         except Exception:
             pass
 
-    def _render_keyboard(self, W, H, connected, host_name, action_text, kbd_keys, kbd_state, touch_pos, touch_active, active_btn=None):
+    def _render_keyboard(
+        self, W, H, connected, host_name, action_text, kbd_keys, kbd_state, touch_pos, touch_active, active_btn=None
+    ):
         self._fill_rect(0, 0, W, H, COL_BG)
 
         # Top Header Bar (0..44) with unified P1..P4 + corner 5th ESC positions matching Trackpad mode
@@ -488,7 +518,13 @@ class WaylandUI:
         show_shift = kbd_state.get("shift", False)
         p1_lbl = "UNDO" if show_shift else "COPY"
         p2_lbl = "REDO" if show_shift else "PASTE"
-        for btn_id, bx_center, blbl in ((1, 100, p1_lbl), (2, 290, p2_lbl), (3, 480, "VOL-"), (4, 665, "VOL+"), (5, 776, "ESC")):
+        for btn_id, bx_center, blbl in (
+            (1, 100, p1_lbl),
+            (2, 290, p2_lbl),
+            (3, 480, "VOL-"),
+            (4, 665, "VOL+"),
+            (5, 776, "ESC"),
+        ):
             if active_btn == btn_id:
                 pw = 44 if btn_id == 5 else 54
                 self._rounded_rect(bx_center - pw / 2.0, 2, pw, 18, 4, COL_CYAN)
@@ -517,13 +553,13 @@ class WaylandUI:
                 continue
             x, y, w, h = k["rect"]
             action = k.get("action")
-            is_pressed = (idx == pressed_idx)
+            is_pressed = idx == pressed_idx
             is_toggled = (
-                (action == "toggle_shift" and show_shift) or
-                (action == "toggle_sym" and show_sym) or
-                (action == "toggle_ctrl" and kbd_state.get("ctrl", False)) or
-                (action == "toggle_alt" and kbd_state.get("alt", False)) or
-                (action == "toggle_gui" and kbd_state.get("gui", False))
+                (action == "toggle_shift" and show_shift)
+                or (action == "toggle_sym" and show_sym)
+                or (action == "toggle_ctrl" and kbd_state.get("ctrl", False))
+                or (action == "toggle_alt" and kbd_state.get("alt", False))
+                or (action == "toggle_gui" and kbd_state.get("gui", False))
             )
 
             if is_pressed:
@@ -563,7 +599,9 @@ class WaylandUI:
             for idx, k in enumerate(kbd_keys):
                 if k.get("action") == "disconnect_bt":
                     x, y, w, h = k["rect"]
-                    bg, border, fg = (COL_RED, COL_RED, COL_BG) if idx == pressed_idx else (COL_RED_BG, COL_RED, COL_RED)
+                    bg, border, fg = (
+                        (COL_RED, COL_RED, COL_BG) if idx == pressed_idx else (COL_RED_BG, COL_RED, COL_RED)
+                    )
                     self._rounded_rect(x, y, w, h, 5, bg, border, 1.5)
                     self._text(x + w / 2.0, y + h / 2.0, "Disconnect", fg, size=12.5, bold=True, align="center")
 
@@ -588,7 +626,21 @@ class WaylandUI:
             ty = max(6, min(H - 6, 479 - raw_x))
             self._circle(tx, ty, 5, COL_CYAN)
 
-    def _render_trackpad(self, W, H, vertical, connected, host_name, action_text, touch_pos, touch_pos2, last_touch_pos, touch_active, left_click_flash, active_btn=None):
+    def _render_trackpad(
+        self,
+        W,
+        H,
+        vertical,
+        connected,
+        host_name,
+        action_text,
+        touch_pos,
+        touch_pos2,
+        last_touch_pos,
+        touch_active,
+        left_click_flash,
+        active_btn=None,
+    ):
         self._fill_rect(0, 0, W, H, COL_BG)
 
         # ---- Top Controls Strip (right beside Dial & Back button) ----
@@ -631,7 +683,13 @@ class WaylandUI:
         c = self.cairo.lib
         c.cairo_save(self.cr)
         c.cairo_identity_matrix(self.cr)
-        for btn_id, bx_center, blbl in ((5, 776, "ESC"), (4, 665, "VOL+"), (3, 480, "VOL-"), (2, 290, "RCLK"), (1, 100, "LCLK")):
+        for btn_id, bx_center, blbl in (
+            (5, 776, "ESC"),
+            (4, 665, "VOL+"),
+            (3, 480, "VOL-"),
+            (2, 290, "RCLK"),
+            (1, 100, "LCLK"),
+        ):
             if active_btn == btn_id:
                 hl_col = COL_BLUE if btn_id == 1 else COL_CYAN
                 pw = 44 if btn_id == 5 else 54
