@@ -64,11 +64,11 @@ from .constants import (
 
 
 def build_keyboard_layout():
-    """Build 800x480 landscape keycap geometry for QWERTY, symbols, arrows, and controls."""
+    """Build 800x480 landscape keycap geometry (x=8..712, leaving x=720..800 for right Dial/Back bar)."""
     keys = []
-    h = 90
+    h = 95
 
-    # Row 1: Q..P (10 x 64px, gap 6) + DEL (84px) -> x=8..792
+    # Row 1: Q..P (10 x 58px, gap 4) + DEL (84px) -> x=8..712
     row1 = [
         ("Q", "1", HID_KEY_Q, HID_KEY_1, 0),
         ("W", "2", HID_KEY_W, HID_KEY_2, 0),
@@ -82,9 +82,9 @@ def build_keyboard_layout():
         ("P", "0", HID_KEY_P, HID_KEY_0, 0),
         ("DEL", "DEL", HID_KEY_BACKSPACE, HID_KEY_BACKSPACE, 0, 84),
     ]
-    x, y = 8, 48
+    x, y = 8, 28
     for item in row1:
-        w = item[5] if len(item) > 5 else 64
+        w = item[5] if len(item) > 5 else 58
         keys.append(
             {
                 "rect": (x, y, w, h),
@@ -95,9 +95,9 @@ def build_keyboard_layout():
                 "sym_mod": item[4],
             }
         )
-        x += w + 6
+        x += w + 4
 
-    # Row 2: A..L (9 x 66px, gap 6, staggered) + ENTER (120px) -> x=24..792
+    # Row 2: A..L (9 x 60px, gap 4, staggered) + ENTER (116px) -> x=20..712
     row2 = [
         ("A", "!", HID_KEY_A, HID_KEY_1, MOD_LEFT_SHIFT),
         ("S", "@", HID_KEY_S, HID_KEY_2, MOD_LEFT_SHIFT),
@@ -108,11 +108,11 @@ def build_keyboard_layout():
         ("J", "&", HID_KEY_J, HID_KEY_7, MOD_LEFT_SHIFT),
         ("K", "*", HID_KEY_K, HID_KEY_8, MOD_LEFT_SHIFT),
         ("L", "(", HID_KEY_L, HID_KEY_9, MOD_LEFT_SHIFT),
-        ("ENTER", "ENTER", HID_KEY_ENTER, HID_KEY_ENTER, 0, 120),
+        ("ENTER", "ENTER", HID_KEY_ENTER, HID_KEY_ENTER, 0, 116),
     ]
-    x, y = 24, 146
+    x, y = 20, 131
     for item in row2:
-        w = item[5] if len(item) > 5 else 66
+        w = item[5] if len(item) > 5 else 60
         keys.append(
             {
                 "rect": (x, y, w, h),
@@ -123,11 +123,11 @@ def build_keyboard_layout():
                 "sym_mod": item[4],
             }
         )
-        x += w + 6
+        x += w + 4
 
-    # Row 3: SHIFT (96px) + Z..M , . ? (10 x 62px, gap 6) -> x=8..792
-    y = 244
-    keys.append({"rect": (8, y, 96, h), "label": "SHIFT", "sym": "SHIFT", "action": "toggle_shift"})
+    # Row 3: SHIFT (84px) + Z..M , . ? (10 x 58px, gap 4) -> x=8..712
+    y = 234
+    keys.append({"rect": (8, y, 84, h), "label": "SHIFT", "sym": "SHIFT", "action": "toggle_shift"})
     row3 = [
         ("Z", ")", HID_KEY_Z, HID_KEY_0, MOD_LEFT_SHIFT),
         ("X", "-", HID_KEY_X, HID_KEY_MINUS, 0),
@@ -140,11 +140,11 @@ def build_keyboard_layout():
         (".", '"', HID_KEY_DOT, HID_KEY_APOSTROPHE, MOD_LEFT_SHIFT),
         ("?", "/", HID_KEY_SLASH, HID_KEY_SLASH, 0),
     ]
-    x = 110
+    x = 96
     for item in row3:
         keys.append(
             {
-                "rect": (x, y, 62, h),
+                "rect": (x, y, 58, h),
                 "label": item[0],
                 "sym": item[1],
                 "key": item[2],
@@ -152,16 +152,16 @@ def build_keyboard_layout():
                 "sym_mod": item[4],
             }
         )
-        x += 68
+        x += 62
 
-    # Row 4: Modifiers + Space + Inverted-T Arrows -> x=8..792
-    y = 342
-    keys.append({"rect": (8, y, 66, h), "label": "123", "sym": "ABC", "action": "toggle_sym"})
-    keys.append({"rect": (80, y, 58, h), "label": "Ctrl", "sym": "Ctrl", "action": "toggle_ctrl"})
-    keys.append({"rect": (144, y, 54, h), "label": "Alt", "sym": "Alt", "action": "toggle_alt"})
+    # Row 4: Modifiers + Space + Inverted-T Arrows -> x=8..712
+    y = 337
+    keys.append({"rect": (8, y, 58, h), "label": "123", "sym": "ABC", "action": "toggle_sym"})
+    keys.append({"rect": (70, y, 48, h), "label": "Ctrl", "sym": "Ctrl", "action": "toggle_ctrl"})
+    keys.append({"rect": (122, y, 44, h), "label": "Alt", "sym": "Alt", "action": "toggle_alt"})
     keys.append(
         {
-            "rect": (204, y, 244, h),
+            "rect": (170, y, 224, h),
             "label": "Space",
             "sym": "Space",
             "key": HID_KEY_SPACE,
@@ -169,10 +169,10 @@ def build_keyboard_layout():
             "sym_mod": 0,
         }
     )
-    keys.append({"rect": (454, y, 54, h), "label": "Win", "sym": "Win", "action": "toggle_gui"})
+    keys.append({"rect": (398, y, 44, h), "label": "Win", "sym": "Win", "action": "toggle_gui"})
     keys.append(
         {
-            "rect": (514, y, 56, h),
+            "rect": (446, y, 48, h),
             "label": "Tab",
             "sym": "Tab",
             "key": HID_KEY_TAB,
@@ -181,31 +181,31 @@ def build_keyboard_layout():
         }
     )
 
-    # Inverted-T Arrow Cluster
+    # Inverted-T Arrow Cluster -> x=518..712
     for rect, lbl, code in (
-        ((650, y, 68, 43), "↑", HID_KEY_UP),
-        ((578, y + 47, 68, 43), "←", HID_KEY_LEFT),
-        ((650, y + 47, 68, 43), "↓", HID_KEY_DOWN),
-        ((722, y + 47, 68, 43), "→", HID_KEY_RIGHT),
+        ((584, y, 62, 45), "↑", HID_KEY_UP),
+        ((518, y + 50, 62, 45), "←", HID_KEY_LEFT),
+        ((584, y + 50, 62, 45), "↓", HID_KEY_DOWN),
+        ((650, y + 50, 62, 45), "→", HID_KEY_RIGHT),
     ):
         keys.append({"rect": rect, "label": lbl, "sym": lbl, "key": code, "sym_key": code, "sym_mod": 0})
 
+    # Shared chrome hitboxes (Right bar Back button & Bottom bar BT Devices button)
     keys.append(
         {
-            "rect": (470, 449, 160, 24),
-            "label": "Back: Trackpad",
-            "sym": "Back: Trackpad",
+            "rect": (720, 286, 78, 146),
+            "label": "Back",
+            "sym": "Back",
             "action": "toggle_mode",
             "footer_btn": True,
         }
     )
     keys.append(
         {
-            "rect": (12, 449, 108, 24),
-            "label": "Disconnect",
-            "sym": "Disconnect",
-            "action": "disconnect_bt",
-            "only_connected": True,
+            "rect": (12, 448, 102, 24),
+            "label": "BT Devices",
+            "sym": "BT Devices",
+            "action": "open_bt_menu",
             "footer_btn": True,
         }
     )
@@ -215,11 +215,11 @@ def build_keyboard_layout():
 class KeyboardEngine:
     """Manages on-screen keyboard hit-testing, sticky modifiers, and double-tap Shift latch."""
 
-    def __init__(self, send_key, on_toggle_mode, on_disconnect, on_sync_ui):
+    def __init__(self, send_key, on_toggle_mode, on_open_bt_menu, on_sync_ui):
         self.keys = build_keyboard_layout()
         self.send_key = send_key
         self.on_toggle_mode = on_toggle_mode
-        self.on_disconnect = on_disconnect
+        self.on_open_bt_menu = on_open_bt_menu
         self.on_sync_ui = on_sync_ui
 
         self.shift = False
@@ -322,8 +322,8 @@ class KeyboardEngine:
         if action == "toggle_mode":
             self.on_toggle_mode()
             return
-        if action == "disconnect_bt":
-            self.on_disconnect()
+        if action == "open_bt_menu":
+            self.on_open_bt_menu()
             return
 
         mods = 0

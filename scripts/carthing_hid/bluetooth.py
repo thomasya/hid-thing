@@ -5,6 +5,7 @@ import glob
 import os
 import pty
 import select
+import shutil
 import socket
 import struct
 import subprocess
@@ -157,7 +158,7 @@ class BluetoothHIDServer:
         self.paired_host_name = ""
         self.paired_host_is_phone = False
         self.outbound_host_idx = 0
-        self.disconnect_cooldowns = {}  # mac.upper() -> expire_time
+        self.auto_reconnect_paused = False
 
     def restart_bluez_daemon(self):
         bt_conf = "/tmp/bt_hid_main.conf"
@@ -431,6 +432,7 @@ class BluetoothHIDServer:
 
     def _mark_connected(self, host_mac, outbound=False):
         self.is_connected = True
+        self.auto_reconnect_paused = False
         self.paired_host_name = self._get_host_name(host_mac)
         self.paired_host_is_phone = self._is_phone_host(host_mac)
         self.on_state_change(
@@ -493,9 +495,90 @@ class BluetoothHIDServer:
             pass
         return mac
 
+    def list_paired_devices(self):
+        """Return metadata for all paired Bluetooth hosts for the on-screen BT picker."""
+        devices = []
+        connected_mac = (self.paired_host_mac or "").upper() if self.is_connected else ""
+        try:
+            adapter_mac = self._get_adapter_mac()
+            pattern = (
+                f"/var/lib/bluetooth/{adapter_mac}/??:??:??:??:??:??/info"
+                if adapter_mac
+                else "/var/lib/bluetooth/??:??:??:??:??:??/??:??:??:??:??:??/info"
+            )
+            paths = sorted(glob.glob(pattern), key=lambda p: os.path.getmtime(p), reverse=True)
+            for info_path in paths:
+                try:
+                    with open(info_path, "r") as f:
+                        if "[LinkKey]" not in f.read():
+                            continue
+                    mac = os.path.basename(os.path.dirname(info_path)).upper()
+                    devices.append(
+                        {
+                            "mac": mac,
+                            "name": self._get_host_name(mac),
+                            "is_phone": self._is_phone_host(mac),
+                            "connected": mac == connected_mac,
+                        }
+                    )
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        # Keep currently connected host at the top
+        devices.sort(key=lambda d: (not d["connected"],))
+        return devices
+
+    def connect_to_host(self, target_mac, on_done=None):
+        """Switch to or connect to a specific paired host asynchronously."""
+        target = target_mac.upper()
+        self.auto_reconnect_paused = False
+
+        def _worker():
+            if self.is_connected and (self.paired_host_mac or "").upper() == target:
+                if on_done:
+                    on_done()
+                return
+            if self.is_connected:
+                self.disconnect_current_host(pause_reconnect=False)
+                time.sleep(0.5)
+            self.on_state_change(action=f"Connecting to {self._get_host_name(target)}...")
+            self.connect_outbound(target)
+            if not self.is_connected:
+                self.on_state_change(action="Connect failed (host unreachable)")
+            if on_done:
+                on_done()
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def forget_host(self, target_mac, on_done=None):
+        """Disconnect and unpair/forget a paired Bluetooth host asynchronously."""
+        target = target_mac.upper()
+
+        def _worker():
+            if self.is_connected and (self.paired_host_mac or "").upper() == target:
+                self.disconnect_current_host(pause_reconnect=True)
+                time.sleep(0.3)
+            try:
+                if self.agent_master:
+                    os.write(self.agent_master, f"remove {target}\n".encode("utf-8"))
+                    time.sleep(0.4)
+            except Exception:
+                pass
+            for dev_dir in glob.glob(f"/var/lib/bluetooth/*/{target}"):
+                try:
+                    shutil.rmtree(dev_dir, ignore_errors=True)
+                except Exception:
+                    pass
+            print(f"[*] Forgot Bluetooth device {target}", flush=True)
+            self.on_state_change(action=f"Forgot {target}")
+            if on_done:
+                on_done()
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def get_paired_hosts(self):
         hosts = []
-        now = time.time()
         try:
             adapter_mac = self._get_adapter_mac()
             pattern = (
@@ -507,8 +590,6 @@ class BluetoothHIDServer:
             for info_path in paths:
                 try:
                     mac = os.path.basename(os.path.dirname(info_path)).upper()
-                    if now < self.disconnect_cooldowns.get(mac, 0.0):
-                        continue
                     with open(info_path, "r") as f:
                         if "[LinkKey]" in f.read():
                             hosts.append(mac)
@@ -519,6 +600,8 @@ class BluetoothHIDServer:
         return hosts
 
     def try_next_outbound(self):
+        if self.auto_reconnect_paused:
+            return
         hosts = self.get_paired_hosts()
         if not hosts:
             return
@@ -526,13 +609,14 @@ class BluetoothHIDServer:
         self.outbound_host_idx = (self.outbound_host_idx + 1) % len(hosts)
         self.connect_outbound(target_mac)
 
-    def disconnect_current_host(self):
+    def disconnect_current_host(self, pause_reconnect=True):
         mac = self.paired_host_mac
         if not mac and not self.is_connected:
             return
+        if pause_reconnect:
+            self.auto_reconnect_paused = True
         if mac:
-            self.disconnect_cooldowns[mac.upper()] = time.time() + 180.0
-            print(f"[*] Disconnecting {self.paired_host_name or mac} (3-min auto-reconnect cooldown)...", flush=True)
+            print(f"[*] Disconnecting {self.paired_host_name or mac}...", flush=True)
         self.is_connected = False
         self.paired_host_name = ""
         for attr in ("c_ctrl", "c_intr"):

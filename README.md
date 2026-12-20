@@ -17,7 +17,8 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
   2. **Horizontal Trackpad (Landscape)** — Same clean HUD chrome with rotated touch area for wide desktop swiping.
   3. **Horizontal QWERTY Keyboard** — Full-width 800×480 on-screen keyboard with `123` symbols, `↑ ↓ ← →` arrow keys, double-tap latched `SHIFT`, sticky `CTRL`/`ALT`/`WIN` modifiers, and `COPY`/`PASTE` (`UNDO`/`REDO` with Shift) hardware shortcuts.
 - **2-Finger Multi-Touch Gestures**: Two-finger scroll, two-finger tap for Right Click, and two-finger pinch-to-zoom (`Ctrl + Scroll`).
-- **Native Wayland + Cairo HUD**: Zero-dependency Python controller rendering directly onto Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) via `libcairo.so.2` (`DejaVu Sans`), showing live touch indicators, connected host name, inline button highlights, and a `Disconnect` button.
+- **On-Screen Bluetooth Device Switcher**: Tap `BT Devices` on the HUD to view all paired PCs and phones, switch hosts with one tap, disconnect, or forget devices.
+- **Native Wayland + Cairo HUD**: Zero-dependency Python controller rendering directly onto Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) via `libcairo.so.2` (`DejaVu Sans`), showing live touch indicators, connected host name, inline button highlights, and a `BT Devices` picker button.
 
 ---
 
@@ -128,7 +129,7 @@ This script automatically:
 *Tested on Windows 10 and Android 17.*
 1. Open Bluetooth settings on your device and select **`Car Thing HID`**.
 2. Once paired, the HUD turns green (`BT Connected` + host name) and auto-reconnects on future boots.
-3. To switch hosts, tap **`Disconnect`** on the HUD — the current host is put on a 3-minute cooldown while Car Thing becomes immediately available for another device.
+3. To switch hosts, disconnect, or forget a device, tap **`BT Devices`** beside the Bluetooth status on the HUD to open the Bluetooth Device Selection Page.
 
 ---
 
@@ -169,7 +170,6 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 ## TODO
 
 - [ ] **Web Installer & Configurator (GitHub Pages + WebUSB/WebADB):** Static `github.io` web app (no backend hosting needed) to install/update Car Thing HID, remove Spotify, and visually edit `config.json` directly from Chrome/Edge over WebUSB.
-- [ ] **Bluetooth Device Selection Page:** Add a dedicated on-screen Bluetooth picker to view paired hosts, switch/connect to a specific device, disconnect, or forget devices.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
 - [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
 

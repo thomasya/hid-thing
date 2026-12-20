@@ -1,7 +1,6 @@
 """Wayland SHM client and background render loop for Car Thing's Weston compositor."""
 
 import array
-import math
 import mmap
 import os
 import select
@@ -10,9 +9,9 @@ import struct
 import threading
 import time
 
-from ..constants import MODE_HORIZONTAL_PAD, MODE_VERTICAL_PAD
+from ..constants import MODE_BT_MENU, MODE_HORIZONTAL_PAD, MODE_VERTICAL_PAD
 from .cairo_canvas import CairoCanvas
-from .views import render_keyboard_view, render_trackpad_view
+from .views import render_bt_menu_view, render_keyboard_view, render_trackpad_view
 
 
 class WaylandUI:
@@ -54,6 +53,7 @@ class WaylandUI:
         self.btn_flash = None
         self.btn_flash_until = 0.0
         self.btn_held = None
+        self.bt_devices = []
         self.kbd_keys = []
         self.kbd_state = {
             "shift": False,
@@ -224,6 +224,7 @@ class WaylandUI:
         btn_held="_UNSET_",
         kbd_keys=None,
         kbd_state=None,
+        bt_devices=None,
     ):
         with self.lock:
             if mode is not None and mode != self.mode:
@@ -271,6 +272,9 @@ class WaylandUI:
             if kbd_state is not None:
                 self.kbd_state.update(kbd_state)
                 self._dirty = True
+            if bt_devices is not None:
+                self.bt_devices = list(bt_devices)
+                self._dirty = True
 
     def render(self):
         if not self.ready:
@@ -293,12 +297,22 @@ class WaylandUI:
             )
             kbd_keys = list(self.kbd_keys)
             kbd_state = dict(self.kbd_state)
+            bt_devices = list(self.bt_devices)
             self._dirty = False
 
         self.canvas.identity()
-        if mode in (MODE_VERTICAL_PAD, MODE_HORIZONTAL_PAD):
-            self.canvas.translate(800.0, 0.0)
-            self.canvas.rotate(math.pi / 2.0)
+        if mode == MODE_BT_MENU:
+            render_bt_menu_view(
+                self.canvas,
+                self.device_name,
+                connected,
+                host_name,
+                action_text,
+                bt_devices,
+                touch_pos,
+                touch_active,
+            )
+        elif mode in (MODE_VERTICAL_PAD, MODE_HORIZONTAL_PAD):
             render_trackpad_view(
                 self.canvas,
                 self.device_name,

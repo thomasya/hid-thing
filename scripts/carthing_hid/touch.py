@@ -13,6 +13,7 @@ from .constants import (
     EV_ABS,
     EV_KEY,
     EV_SYN,
+    MODE_BT_MENU,
     MODE_HORIZONTAL_PAD,
     MODE_KEYBOARD,
     MODE_VERTICAL_PAD,
@@ -250,6 +251,12 @@ class TouchEngine:
         now = time.time()
         self.last_time = now
 
+        if self.ctrl.mode == MODE_BT_MENU:
+            self.last_x = raw_x
+            self.last_y = raw_y
+            self.ctrl.ui_update(touch_active=True, touch_pos=(raw_x, raw_y))
+            return
+
         if self.ctrl.mode == MODE_KEYBOARD:
             self.ctrl.ui_update(touch_active=True, touch_pos=(raw_x, raw_y))
             self.ctrl.kbd.handle_motion(raw_x, raw_y, self.ctrl.bt.is_connected)
@@ -290,6 +297,16 @@ class TouchEngine:
     def _on_up(self):
         if not self.active:
             return
+        if self.ctrl.mode == MODE_BT_MENU:
+            lx, ly = self.last_x, self.last_y
+            self.active = False
+            self.last_x = None
+            self.last_y = None
+            self.ctrl.ui_update(touch_active=False)
+            if lx is not None and ly is not None:
+                self.ctrl.handle_bt_menu_tap(ly, 479 - lx)
+            return
+
         if self.ctrl.mode == MODE_KEYBOARD:
             self.active = False
             self.last_x = None
@@ -300,16 +317,25 @@ class TouchEngine:
 
         duration_ms = (time.time() - self.start_time) * 1000.0
         if (not self.has_moved) and duration_ms < 320.0:
-            # Check if user tapped the "Disconnect" button on Trackpad page (same corner in V & H trackpad)
-            if self.ctrl.bt.is_connected and self.last_x is not None and self.last_y is not None:
-                vx = 479 - self.last_x
-                vy = 799 - self.last_y
-                if 340 <= vx <= 472 and 746 <= vy <= 796:
+            # Check unified landscape chrome buttons (px = raw_y, py = 479 - raw_x)
+            if self.last_x is not None and self.last_y is not None:
+                px = self.last_y
+                py = 479 - self.last_x
+                # Bottom-left "BT Devices" button
+                if 8 <= px <= 120 and 440 <= py <= 479:
                     self.active = False
                     self.last_x = None
                     self.last_y = None
                     self.ctrl.ui_update(touch_active=False)
-                    self.ctrl.disconnect_host()
+                    self.ctrl.open_bt_menu()
+                    return
+                # Right-bar "Back / Next Mode" button
+                if 720 <= px <= 799 and 282 <= py <= 438:
+                    self.active = False
+                    self.last_x = None
+                    self.last_y = None
+                    self.ctrl.ui_update(touch_active=False)
+                    self.ctrl.toggle_mode()
                     return
 
             print("[*] [Touch Tap] -> Mouse Left Click")

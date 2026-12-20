@@ -31,6 +31,7 @@ from .constants import (
     KEY_MUTE_BTN,
     MOD_LEFT_CTRL,
     MOD_LEFT_SHIFT,
+    MODE_BT_MENU,
     MODE_HORIZONTAL_PAD,
     MODE_KEYBOARD,
     MODE_VERTICAL_PAD,
@@ -71,6 +72,8 @@ class CarThingHID:
         self.config = load_config(base_dir)
         self.enabled_modes = self.config["enabled_modes"]
         self.mode = self.enabled_modes[0]
+        self.prev_mode = self.mode
+        self.bt_devices = []
         self.reverse_dial_scroll = bool(self.config.get("touchpad", {}).get("reverse_dial_scroll", False))
 
         self.bt = BluetoothHIDServer(
@@ -83,13 +86,16 @@ class CarThingHID:
         self.kbd = KeyboardEngine(
             send_key=self.bt.send_keyboard,
             on_toggle_mode=self.toggle_mode,
-            on_disconnect=self.disconnect_host,
+            on_open_bt_menu=self.open_bt_menu,
             on_sync_ui=self._sync_kbd_ui,
         )
         self.touch = TouchEngine(self)
 
     def ui_update(self, **kwargs):
         if self.ui:
+            if self.mode == MODE_BT_MENU and "connected" in kwargs and "bt_devices" not in kwargs:
+                self.bt_devices = self.bt.list_paired_devices()
+                kwargs["bt_devices"] = self.bt_devices
             self.ui.update_state(**kwargs)
 
     def _sync_kbd_ui(self, kbd_state, action=None):
@@ -98,6 +104,48 @@ class CarThingHID:
     def disconnect_host(self):
         self.held_mouse_buttons = 0
         self.bt.disconnect_current_host()
+
+    def open_bt_menu(self):
+        if self.mode != MODE_BT_MENU:
+            self.prev_mode = self.mode
+        self.mode = MODE_BT_MENU
+        self.kbd.clear_pressed()
+        print("\n[*] Opened Bluetooth Device Selection Page\n", flush=True)
+        self.refresh_bt_menu()
+
+    def close_bt_menu(self):
+        self.mode = self.prev_mode if self.prev_mode in self.enabled_modes else self.enabled_modes[0]
+        print(f"\n[*] Closed Bluetooth Device Page -> {self.mode}\n", flush=True)
+        self.ui_update(mode=self.mode, action="")
+
+    def refresh_bt_menu(self, action=None):
+        self.bt_devices = self.bt.list_paired_devices()
+        self.ui_update(mode=self.mode, bt_devices=self.bt_devices, action=action)
+
+    def handle_bt_menu_tap(self, px, py):
+        # Bottom-bar BT Devices toggle / Done / Refresh buttons (y = 440..480)
+        if 440 <= py <= 479:
+            if 8 <= px <= 120 or 614 <= px <= 718:
+                self.close_bt_menu()
+                return
+            if 510 <= px <= 612:
+                self.refresh_bt_menu(action="Device list refreshed")
+                return
+
+        # Paired device cards (up to 4 visible, y=56 + idx*94, h=84)
+        for idx, dev in enumerate(self.bt_devices[:4]):
+            card_y = 56 + idx * 94
+            if card_y + 16 <= py <= card_y + 68:
+                if 528 <= px <= 662:
+                    if dev.get("connected"):
+                        self.disconnect_host()
+                        self.refresh_bt_menu(action=f"Disconnected {dev.get('name', '')}")
+                    else:
+                        self.bt.connect_to_host(dev["mac"], on_done=self.refresh_bt_menu)
+                    return
+                if 666 <= px <= 768:
+                    self.bt.forget_host(dev["mac"], on_done=self.refresh_bt_menu)
+                    return
 
     def start_ui(self):
         try:
@@ -155,6 +203,9 @@ class CarThingHID:
                     print(f"      [!] Failed to open {kind} {dev_path}: {e}")
 
     def toggle_mode(self):
+        if self.mode == MODE_BT_MENU:
+            self.close_bt_menu()
+            return
         if len(self.enabled_modes) <= 1:
             return
         idx = self.enabled_modes.index(self.mode) if self.mode in self.enabled_modes else 0

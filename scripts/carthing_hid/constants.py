@@ -24,6 +24,7 @@ REPORT_ID_CONSUMER = 0x03
 MODE_VERTICAL_PAD = "vertical_dial_top"
 MODE_HORIZONTAL_PAD = "horizontal_touchpad"
 MODE_KEYBOARD = "horizontal"
+MODE_BT_MENU = "bt_menu"
 
 # Linux Evdev Constants
 EV_SYN = 0x00
