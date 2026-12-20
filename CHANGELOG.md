@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## v0.0.5
+- **Standard `src/` Package Layout:** Moved `scripts/carthing_hid/` to `src/carthing_hid/` and updated `scripts/run_hid.py`, `scripts/install_standalone.ps1`, CI, Pages, Release workflows, and docs.
+- **Pluggable UI & Local IPC Bridge:** Added `UIAdapter` (`src/carthing_hid/ui/base.py`), `HeadlessUI`, and a zero-dependency localhost WebSocket & Unix socket `IPCBridge` (`src/carthing_hid/ui/ipc_bridge.py`) with CLI flags (`--ui wayland|ws-ipc|sock|headless`, `--port`, `--sock`, `--no-evdev`, `--keep-bluez`).
+- **Pause/Resume & External Input Injection:** Added `pause()`/`resume()`, live `apply_config()`, and `inject_touch`/`inject_dial`/`inject_button` hooks to `CarThingHID` while keeping Standalone (`--ui wayland`) unchanged.
+- **Automated Regression Test Suite (`tests/`):** Added 24 unit and integration tests covering config/action parsing, keyboard layout & Shift-latch, 1- and 2-finger touch gestures, SDP/HID binary packets, control channel handshakes, HUD views, and live RFC 6455 WebSocket IPC — wired into CI and Release pipelines.
+
 ## v0.0.4
 - **Web Installer & Visual Configurator (`web/` + GitHub Pages):** Added a zero-dependency native WebUSB ADB static web app ([thomasya.github.io/hid-thing](https://thomasya.github.io/hid-thing/), deployed automatically via `.github/workflows/pages.yml`) with first-time Thing Labs flashing instructions, auto-reconnect, one-click standalone install/update, Spotify removal, and live visual `config.json` editing in Chrome/Edge.
 - **Annotated Hardware & HUD Render:** Added stacked Trackpad & Keyboard Car Thing vector diagram ([docs/assets/carthing-overview.svg](docs/assets/carthing-overview.svg)) to `README.md` with full button and dial callouts.
