@@ -52,7 +52,38 @@ $tmpConf = [System.IO.Path]::GetTempFileName()
 adb push $tmpConf /tmp/carthing-hid.conf
 Remove-Item $tmpConf -Force
 
-adb shell "mount -o remount,rw / && mkdir -p /etc/supervisor.d && cp /tmp/carthing-hid.conf /etc/supervisor.d/carthing-hid.conf && rm -f /tmp/carthing-hid.conf /tmp/remove_spotify.sh && sync && mount -o remount,ro /"
+$installConfScript = @'
+#!/bin/sh
+set -e
+mount -o remount,rw /
+mkdir -p /etc/supervisor.d
+cp /tmp/carthing-hid.conf /etc/supervisor.d/carthing-hid.conf
+sync
+mount -o remount,ro /
+
+OTHER=""
+if grep -q "mmcblk0p14" /proc/cmdline; then
+    OTHER="/dev/mmcblk0p15"
+elif grep -q "mmcblk0p15" /proc/cmdline; then
+    OTHER="/dev/mmcblk0p14"
+fi
+if [ -n "$OTHER" ] && [ -b "$OTHER" ]; then
+    mkdir -p /tmp/other_root
+    if mount -t ext4 "$OTHER" /tmp/other_root 2>/dev/null; then
+        mkdir -p /tmp/other_root/etc/supervisor.d
+        cp /tmp/carthing-hid.conf /tmp/other_root/etc/supervisor.d/carthing-hid.conf
+        sync
+        umount /tmp/other_root
+    fi
+    rmdir /tmp/other_root 2>/dev/null || true
+fi
+rm -f /tmp/carthing-hid.conf /tmp/remove_spotify.sh /tmp/install_sup.sh
+'@
+$tmpScript = [System.IO.Path]::GetTempFileName()
+[System.IO.File]::WriteAllText($tmpScript, ($installConfScript -replace "`r`n", "`n"))
+adb push $tmpScript /tmp/install_sup.sh
+Remove-Item $tmpScript -Force
+adb shell "chmod +x /tmp/install_sup.sh && /tmp/install_sup.sh"
 
 Write-Host "[4/4] Standalone installation complete!" -ForegroundColor Green
 

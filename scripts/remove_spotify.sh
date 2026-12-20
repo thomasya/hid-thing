@@ -1,26 +1,23 @@
 #!/bin/sh
-# Remove stock Spotify services & UI from a freshly flashed Thing Labs Car Thing
+# Remove stock Spotify services & UI from BOTH A/B system slots on a Thing Labs Car Thing
 # Keeps: ADB (usbgadget), Weston (Wayland), backlight, earlyoom, and supervisor.d drop-ins.
-# Safely remounts rootfs read-write, applies changes, syncs, and remounts read-only.
+# Safely remounts active rootfs rw, patches active + inactive A/B slot, syncs, and remounts ro.
 
 set -e
 
-echo "=== Removing Spotify services & UI from Car Thing ==="
+patch_root() {
+    R="$1"
+    echo " -> Patching rootfs at: $R"
+    if [ ! -f "$R/etc/supervisord.conf" ]; then
+        echo "    [!] Skipping $R (no /etc/supervisord.conf)"
+        return
+    fi
 
-# 1. Stop running Spotify processes
-supervisorctl stop superbird chromium swupdate bluetoothd 2>/dev/null || true
-killall -9 qt-superbird-app superbird chrome swupdate 2>/dev/null || true
+    if [ ! -f "$R/etc/supervisord.conf.orig" ]; then
+        cp -a "$R/etc/supervisord.conf" "$R/etc/supervisord.conf.orig"
+    fi
 
-# 2. Remount rootfs read-write
-mount -o remount,rw /
-
-# 3. Backup original supervisord.conf once
-if [ ! -f /etc/supervisord.conf.orig ]; then
-    cp -a /etc/supervisord.conf /etc/supervisord.conf.orig
-fi
-
-# 4. Write clean supervisord.conf (only backlight + earlyoom + /etc/supervisor.d/*.conf)
-cat << 'EOF' > /etc/supervisord.conf
+    cat << 'EOF' > "$R/etc/supervisord.conf"
 [unix_http_server]
 file = /var/run/supervisor.sock
 
@@ -65,20 +62,46 @@ serverurl = unix:///var/run/supervisor.sock
 files = /etc/supervisor.d/*.conf
 EOF
 
-# 5. Remove Spotify splash background from Weston config so it boots straight to dark screen
-if [ -f /etc/aml-weston.ini ]; then
-    if [ ! -f /etc/aml-weston.ini.orig ]; then
-        cp -a /etc/aml-weston.ini /etc/aml-weston.ini.orig
+    if [ -f "$R/etc/aml-weston.ini" ]; then
+        if [ ! -f "$R/etc/aml-weston.ini.orig" ]; then
+            cp -a "$R/etc/aml-weston.ini" "$R/etc/aml-weston.ini.orig"
+        fi
+        sed -i 's|^background-image=.*|#background-image=removed|' "$R/etc/aml-weston.ini"
+        sed -i 's|^background-color=.*|background-color=0xff0d1117|' "$R/etc/aml-weston.ini"
     fi
-    sed -i 's|^background-image=.*|#background-image=removed|' /etc/aml-weston.ini
-    sed -i 's|^background-color=.*|background-color=0xff0d1117|' /etc/aml-weston.ini
-fi
 
-# 6. Delete stock Spotify app, webapp, voice models, and Chromium kiosk
-rm -rf /usr/share/qt-superbird-app /usr/bin/qt-superbird-app /usr/bin/chromium-browser /var/cache/chrome_storage /etc/qt-superbird-app
+    rm -rf "$R/usr/share/qt-superbird-app" "$R/usr/bin/qt-superbird-app" "$R/usr/bin/chromium-browser" "$R/var/cache/chrome_storage" "$R/etc/qt-superbird-app"
+    mkdir -p "$R/etc/supervisor.d"
+}
 
-# 7. Flush writes and remount rootfs read-only for power-loss safety
+echo "=== Removing Spotify services & UI from BOTH A/B slots ==="
+
+# 1. Stop running Spotify processes
+supervisorctl stop superbird chromium swupdate bluetoothd 2>/dev/null || true
+killall -9 qt-superbird-app superbird chrome swupdate 2>/dev/null || true
+
+# 2. Patch active slot (/)
+mount -o remount,rw /
+patch_root ""
 sync
 mount -o remount,ro /
 
-echo "=== Spotify removed cleanly! Rootfs remounted read-only. ==="
+# 3. Also patch inactive A/B system slot so U-Boot slot flips never restore Spotify
+OTHER_DEV=""
+if grep -q "root=/dev/mmcblk0p14" /proc/cmdline; then
+    OTHER_DEV="/dev/mmcblk0p15"
+elif grep -q "root=/dev/mmcblk0p15" /proc/cmdline; then
+    OTHER_DEV="/dev/mmcblk0p14"
+fi
+
+if [ -n "$OTHER_DEV" ] && [ -b "$OTHER_DEV" ]; then
+    mkdir -p /tmp/other_root
+    if mount -t ext4 "$OTHER_DEV" /tmp/other_root 2>/dev/null; then
+        patch_root "/tmp/other_root"
+        sync
+        umount /tmp/other_root
+    fi
+    rmdir /tmp/other_root 2>/dev/null || true
+fi
+
+echo "=== Spotify removed cleanly from both A/B slots! ==="
