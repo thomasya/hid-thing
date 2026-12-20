@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## v0.0.6
+- **DeskThing App (`ecosystems/deskthing/`):** Packaged Car Thing HID as an installable DeskThing v0.11 app (`hid-thing-deskthing-v0.0.6.zip`) where 100% of Bluetooth Classic HID, 2-finger gestures, and keyboard logic run natively on the Car Thing (`--ui ws-ipc --port 8766`), with a zero-build Chrome 69-compatible HTML5/CSS/JS HUD (`client/`) and a zero-dependency Node.js ES Module `worker_threads` ADB bootstrapper (`server/index.js`).
+- **Reliable BlueZ JustWorks Pairing (`bluetooth.py`):** Switched pairing agent startup to `bluetoothctl --agent NoInputNoOutput` and wait for `"Agent registered"` before sending `default-agent`, fixing a D-Bus startup race under DeskThing load that caused Windows PIN failures. Also stops stock `supervisord` `bluetoothd` cleanly before launching user-space HID mode.
+- **Reversible Standalone ↔ DeskThing Switching:** Updated `scripts/remove_spotify.sh` to disable Spotify/Chromium services without deleting `/usr/bin/chromium-browser` (and support `/dev/system_a` & `/dev/system_b`), added `scripts/restore_deskthing.sh`, and added a one-click **Switch to DeskThing (Restore Chromium)** button + guide to the Web Installer (`web/`) and `README.md`.
+- **Expanded DeskThing Tests & CI/Release Pipelines:** Added 7 DeskThing tests (manifest, zip build, `kbd_keys` IPC snapshot, Chrome 69 JS/CSS guard, HTML DOM ID check, switch scripts, and Node `Worker` lifecycle) bringing the suite to 31 tests, and added Node.js checks + automated DeskThing `.zip` building/version stamping to `.github/workflows/{ci,release}.yml`.
+
 ## v0.0.5
 - **Standard `src/` Package Layout:** Moved `scripts/carthing_hid/` to `src/carthing_hid/` and updated `scripts/run_hid.py`, `scripts/install_standalone.ps1`, CI, Pages, Release workflows, and docs.
 - **Pluggable UI & Local IPC Bridge:** Added `UIAdapter` (`src/carthing_hid/ui/base.py`), `HeadlessUI`, and a zero-dependency localhost WebSocket & Unix socket `IPCBridge` (`src/carthing_hid/ui/ipc_bridge.py`) with CLI flags (`--ui wayland|ws-ipc|sock|headless`, `--port`, `--sock`, `--no-evdev`, `--keep-bluez`).

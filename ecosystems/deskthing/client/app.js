@@ -19,7 +19,7 @@
   let reconnectTimer = null;
   let kbdLayout = [];
   let state = {
-    version: "v0.0.5",
+    version: "v0.0.6",
     active: true,
     mode: MODE_VERTICAL,
     enabled_modes: [MODE_VERTICAL, MODE_HORIZONTAL, MODE_KEYBOARD],
@@ -322,7 +322,7 @@
     } else {
       statusText.textContent = `Waiting for BT  •  ${state.device_name || "Car Thing HID"}`;
     }
-    $("appVersion").textContent = state.version || "v0.0.5";
+    $("appVersion").textContent = state.version || "v0.0.6";
   }
 
   function connectWebSocket() {
