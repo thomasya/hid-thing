@@ -1,0 +1,63 @@
+# Standalone Installer for Spotify Car Thing Bluetooth HID Controller
+# Usage: powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
+# Removes stock Spotify services and installs Car Thing HID to auto-start on boot (no PC/ADB required).
+
+param(
+    [switch]$SkipReboot
+)
+
+$ErrorActionPreference = "Stop"
+
+Write-Host "=== Spotify Car Thing Standalone HID Installer ===" -ForegroundColor Cyan
+
+# 1. Verify ADB connection
+$devs = (adb devices) -join "`n"
+if ($devs -notmatch "\tdevice\b") {
+    Write-Error "No Car Thing detected over ADB. Plug it in via USB-C and wait ~15s for it to boot."
+    exit 1
+}
+
+# 2. Push persistent HID files to /var/lib/carthing-hid (writable /dev/settings partition)
+Write-Host "[1/4] Pushing HID controller, Cairo UI, and patched BlueZ to /var/lib/carthing-hid..." -ForegroundColor Yellow
+adb shell "mkdir -p /var/lib/carthing-hid"
+adb push .\scripts\bluetoothd_patched /var/lib/carthing-hid/bluetoothd_patched
+adb push .\scripts\hid_ui.py /var/lib/carthing-hid/hid_ui.py
+adb push .\scripts\run_hid.py /var/lib/carthing-hid/run_hid.py
+adb shell "chmod +x /var/lib/carthing-hid/bluetoothd_patched /var/lib/carthing-hid/run_hid.py"
+
+# 3. Push and run Spotify removal script
+Write-Host "[2/4] Removing stock Spotify services & UI..." -ForegroundColor Yellow
+adb push .\scripts\remove_spotify.sh /tmp/remove_spotify.sh
+adb shell "sed -i 's/\r$//' /tmp/remove_spotify.sh && chmod +x /tmp/remove_spotify.sh && /tmp/remove_spotify.sh"
+
+# 4. Install supervisord autostart drop-in
+Write-Host "[3/4] Installing supervisord autostart service (/etc/supervisor.d/carthing-hid.conf)..." -ForegroundColor Yellow
+$supConf = @'
+[program:carthing-hid]
+command=/usr/bin/python3 /var/lib/carthing-hid/run_hid.py --standalone
+directory=/var/lib/carthing-hid
+environment=CARTHING_STANDALONE="1",XDG_RUNTIME_DIR="/run/wayland/"
+autostart=true
+autorestart=true
+startsecs=2
+priority=95
+redirect_stderr=true
+stdout_logfile=/var/log/carthing-hid.log
+stdout_logfile_maxbytes=500KB
+stdout_logfile_backups=1
+'@
+
+$tmpConf = [System.IO.Path]::GetTempFileName()
+[System.IO.File]::WriteAllText($tmpConf, ($supConf -replace "`r`n", "`n"))
+adb push $tmpConf /tmp/carthing-hid.conf
+Remove-Item $tmpConf -Force
+
+adb shell "mount -o remount,rw / && mkdir -p /etc/supervisor.d && cp /tmp/carthing-hid.conf /etc/supervisor.d/carthing-hid.conf && rm -f /tmp/carthing-hid.conf /tmp/remove_spotify.sh && sync && mount -o remount,ro /"
+
+Write-Host "[4/4] Standalone installation complete!" -ForegroundColor Green
+
+if (-not $SkipReboot) {
+    Write-Host "Rebooting Car Thing to verify standalone boot..." -ForegroundColor Cyan
+    adb shell "sync && reboot"
+    Write-Host "Car Thing is rebooting. It will launch directly into the HID Trackpad/Keyboard HUD (~15s) and works on any 5V USB power source without ADB." -ForegroundColor Green
+}

@@ -115,34 +115,34 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 3. Open [terbium.app](https://terbium.app) in Chrome/Edge, connect to `GX-CHIP` (on Windows, install the **WinUSB** driver via [Zadig](https://zadig.akeo.ie/) for `GX-CHIP` and for `superbird` when it enters fastboot), and flash the **Thing Labs modded stock ADB image**.
 4. Let the Car Thing reboot normally into Linux (do **not** hold buttons on reboot).
 
-### 2. Deploy & Run via ADB (Safe `/tmp` Execution)
-Everything runs from `/tmp` in RAM so the Car Thing's read-only system partition stays 100% untouched:
+### 2. Install Standalone & Remove Stock Spotify (One Command)
+After flashing, plug the Car Thing in normally (wait ~15s for it to boot) and run the standalone installer:
 ```powershell
-# Verify ADB connection from Windows
-adb devices
-
-# Push the patched BlueZ daemon (fixes BlueZ 5.49 discoverability segfault), UI, and controller
-adb push .\scripts\bluetoothd_patched /tmp/bluetoothd_patched
-adb push .\scripts\hid_ui.py /tmp/hid_ui.py
-adb push .\scripts\run_hid.py /tmp/run_hid.py
-adb shell "chmod +x /tmp/bluetoothd_patched"
-
-# Launch the Bluetooth HID controller + Wayland HUD
-adb shell "killall -9 python3 bluetoothd bluetoothd_patched bluetoothctl ; rm -f /var/run/sdp ; python3 /tmp/run_hid.py"
+powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
+This script automatically:
+- Installs `run_hid.py`, `hid_ui.py` (Cairo TrueType HUD), and `bluetoothd_patched` persistently in `/var/lib/carthing-hid/`.
+- Runs [scripts/remove_spotify.sh](file:///d:/Works/hid-thing/scripts/remove_spotify.sh) on the Car Thing to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and the Spotify splash image) and safely remounts `/` read-only.
+- Registers `/etc/supervisor.d/carthing-hid.conf` so the Car Thing boots straight into the HID Trackpad & Keyboard HUD on **any 5V USB power source** — no PC or ADB needed afterward.
+
+*(If you only want to remove Spotify on a freshly flashed Car Thing without installing the HID service, push and run `scripts/remove_spotify.sh` via ADB.)*
 
 ### 3. Pair with Your PC
 1. Open **Settings → Bluetooth & devices → Add device → Bluetooth** on Windows (or Bluetooth settings on macOS/Linux).
 2. Select **`Car Thing HID`**.
-3. The HUD status indicator turns green (`BT CONNECTED`) and auto-reconnects on subsequent launches.
+3. The HUD status indicator turns green (`BT Connected`) and auto-reconnects on subsequent boots. You can stay connected to Bluetooth headphones/speakers on your host at the same time.
    - *(Windows tip: if you need to clear a stale pairing, run `powershell -ExecutionPolicy Bypass -File .\scripts\unpair.ps1`.)*
 
 ### 4. Controls
-- **Touchscreen:** Swipe to move cursor, tap for Left Click.
-- **Rotary Dial:** Turn to scroll, press for Middle Click.
-- **Preset 1 / 2:** Left Click / Right Click.
-- **Preset 3 / 4:** Volume Down / Volume Up.
-- **Back Button:** Toggle between **Vertical (Dial at Top)** and **Horizontal (Landscape)** orientation.
+- **Back Button:** Toggle between **Vertical Trackpad** (Dial at Top) and **Horizontal QWERTY Keyboard** (Landscape).
+- **Vertical Trackpad Mode:**
+  - **Touchscreen:** Swipe to move cursor, tap for Left Click (touch dot flashes blue).
+  - **Rotary Dial:** Turn to scroll, press for Middle Click.
+  - **Preset 1 / 2 / 3 / 4:** Left Click (`LCLK`) / Right Click (`RCLK`) / Volume Down (`VOL-`) / Volume Up (`VOL+`).
+- **Horizontal Keyboard Mode:**
+  - **Touchscreen:** Full QWERTY + `123` symbols + `SHIFT` (upper/lowercase) + sticky `CTRL`/`ALT`/`WIN` modifiers + `TOUCHPAD` toggle.
+  - **Rotary Dial:** Left / Right arrow keys, press for `Enter`.
+  - **Preset 1 / 2 / 3 / 4:** `ESC` / `TAB` / `VOL-` / `VOL+`.
 
 ---
 

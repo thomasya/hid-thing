@@ -255,6 +255,11 @@ class CarThingHID:
             if script_dir not in sys.path:
                 sys.path.insert(0, script_dir)
             from hid_ui import WaylandUI
+            # Wait briefly for Weston Wayland socket during early boot
+            for _ in range(20):
+                if os.path.exists("/run/wayland/wayland-0"):
+                    break
+                time.sleep(0.4)
             self.ui = WaylandUI()
             if not self.ui.start():
                 self.ui = None
@@ -265,6 +270,12 @@ class CarThingHID:
             self.ui = None
 
     def stop_stock_services(self):
+        standalone = os.environ.get("CARTHING_STANDALONE") == "1" or ("--standalone" in sys.argv)
+        if standalone:
+            print("[1/5] Standalone boot mode — starting HID UI...", flush=True)
+            self.start_ui()
+            return
+
         print("[1/5] Stopping stock Spotify app & starting HID UI...", flush=True)
         try:
             subprocess.run(["supervisorctl", "stop", "superbird"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
@@ -281,12 +292,15 @@ class CarThingHID:
         self.start_ui()
 
     def restart_bluez_daemon(self):
-        if os.path.exists("/tmp/bluetoothd_patched"):
-            bt_bin = "/tmp/bluetoothd_patched"
-        elif os.path.exists("/root/bluetoothd_patched"):
-            bt_bin = "/root/bluetoothd_patched"
-        else:
-            bt_bin = BLUETOOTHD_BIN
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        candidates = [
+            os.path.join(script_dir, "bluetoothd_patched"),
+            "/var/lib/carthing-hid/bluetoothd_patched",
+            "/tmp/bluetoothd_patched",
+            "/root/bluetoothd_patched",
+            BLUETOOTHD_BIN,
+        ]
+        bt_bin = next((p for p in candidates if os.path.exists(p)), BLUETOOTHD_BIN)
         bt_conf = "/tmp/bt_hid_main.conf"
         print(f"[2/5] Starting BlueZ daemon ({bt_bin})...", flush=True)
         subprocess.run(["killall", "-9", "bluetoothd", "bluetoothd_patched", "bluetoothctl"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -325,7 +339,13 @@ class CarThingHID:
         except Exception as e:
             print(f"      [!] Settings update: {e}", flush=True)
 
-        time.sleep(1.0)
+        # Ensure Secure Connections (SC) is enabled before bluetoothd starts
+        # so Type=7 P-256 link keys persist and auto-reconnect cleanly after cold reboots
+        subprocess.run(["btmgmt", "power", "off"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["btmgmt", "sc", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["btmgmt", "power", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        time.sleep(0.5)
 
         try:
             self.bluez_proc = subprocess.Popen([
@@ -1004,32 +1024,32 @@ class CarThingHID:
                                 elif code == KEY_1 and val == 1:
                                     if self.mode == "horizontal":
                                         print("[*] [Preset 1] -> ESC")
-                                        self._ui_update(action="ESC")
+                                        self._ui_update(btn_flash=1)
                                         self.send_keyboard(0, HID_KEY_ESC)
                                     else:
                                         print("[*] [Preset 1] -> Left Click")
-                                        self._ui_update(left_click=True)
+                                        self._ui_update(left_click=True, btn_flash=1)
                                         self.send_mouse(buttons=0x01)
                                         time.sleep(0.02)
                                         self.send_mouse(buttons=0x00)
                                 elif code == KEY_2 and val == 1:
                                     if self.mode == "horizontal":
                                         print("[*] [Preset 2] -> TAB")
-                                        self._ui_update(action="TAB")
+                                        self._ui_update(btn_flash=2)
                                         self.send_keyboard(0, HID_KEY_TAB)
                                     else:
                                         print("[*] [Preset 2] -> Right Click")
-                                        self._ui_update(action="RIGHT CLICK")
+                                        self._ui_update(btn_flash=2)
                                         self.send_mouse(buttons=0x02)
                                         time.sleep(0.02)
                                         self.send_mouse(buttons=0x00)
                                 elif code == KEY_3 and val == 1:
                                     print("[*] [Preset 3] -> Volume Down")
-                                    self._ui_update(action="VOL -")
+                                    self._ui_update(btn_flash=3)
                                     self.send_consumer(CONSUMER_VOL_DOWN)
                                 elif code == KEY_4 and val == 1:
                                     print("[*] [Preset 4] -> Volume Up")
-                                    self._ui_update(action="VOL +")
+                                    self._ui_update(btn_flash=4)
                                     self.send_consumer(CONSUMER_VOL_UP)
 
                 # Auto-release touch if finger lifted

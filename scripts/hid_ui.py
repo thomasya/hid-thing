@@ -136,6 +136,7 @@ class WaylandUI:
         # UI state
         self.mode = "vertical_dial_top"
         self.connected = False
+        self.device_name = "Car Thing HID"
         self.host_mac = ""
         self.action_text = ""
         self.action_until = 0.0
@@ -143,6 +144,8 @@ class WaylandUI:
         self.last_touch_pos = None  # remembered for blue left-click flash
         self.touch_active = False
         self.left_click_until = 0.0
+        self.btn_flash = None       # 1..4 for physical Preset 1..4 highlight
+        self.btn_flash_until = 0.0
         self.kbd_keys = []
         self.kbd_state = {
             "shift": False,
@@ -299,6 +302,9 @@ class WaylandUI:
                     if self.left_click_until > 0 and now > self.left_click_until:
                         self.left_click_until = 0.0
                         self._dirty = True
+                    if self.btn_flash is not None and now > self.btn_flash_until:
+                        self.btn_flash = None
+                        self._dirty = True
                 if self._dirty and (now - self._last_render >= 0.033):
                     self.render()
             except Exception:
@@ -313,6 +319,7 @@ class WaylandUI:
         touch_pos=None,
         touch_active=None,
         left_click=False,
+        btn_flash=None,
         kbd_keys=None,
         kbd_state=None,
     ):
@@ -332,6 +339,10 @@ class WaylandUI:
                 self._dirty = True
             if left_click:
                 self.left_click_until = time.time() + 0.25
+                self._dirty = True
+            if btn_flash is not None:
+                self.btn_flash = btn_flash
+                self.btn_flash_until = time.time() + 0.35
                 self._dirty = True
             if touch_active is not None and touch_active != self.touch_active:
                 self.touch_active = touch_active
@@ -417,6 +428,7 @@ class WaylandUI:
             last_touch_pos = self.last_touch_pos
             touch_active = self.touch_active
             left_click_flash = (now < self.left_click_until)
+            active_btn = self.btn_flash if (self.btn_flash is not None and now < self.btn_flash_until) else None
             kbd_keys = list(self.kbd_keys)
             kbd_state = dict(self.kbd_state)
             self._dirty = False
@@ -429,9 +441,9 @@ class WaylandUI:
             # Map logical portrait (0..480, 0..800) onto Weston 800x480 buffer
             c.cairo_translate(self.cr, 800.0, 0.0)
             c.cairo_rotate(self.cr, math.pi / 2.0)
-            self._render_trackpad(480, 800, connected, action_text, touch_pos, last_touch_pos, touch_active, left_click_flash)
+            self._render_trackpad(480, 800, connected, action_text, touch_pos, last_touch_pos, touch_active, left_click_flash, active_btn)
         else:
-            self._render_keyboard(800, 480, connected, action_text, kbd_keys, kbd_state, touch_pos, touch_active)
+            self._render_keyboard(800, 480, connected, action_text, kbd_keys, kbd_state, touch_pos, touch_active, active_btn)
 
         c.cairo_surface_flush(self.c_surf)
         try:
@@ -444,21 +456,26 @@ class WaylandUI:
         except Exception:
             pass
 
-    def _render_keyboard(self, W, H, connected, action_text, kbd_keys, kbd_state, touch_pos, touch_active):
+    def _render_keyboard(self, W, H, connected, action_text, kbd_keys, kbd_state, touch_pos, touch_active, active_btn=None):
         self._fill_rect(0, 0, W, H, COL_BG)
 
         # Top Header Bar (0..50) with small labels right under physical P1..P4
         self._fill_rect(0, 0, W, 50, COL_PANEL)
         self._fill_rect(0, 48, W, 2, COL_BORDER)
-        for bx_center, blbl in ((94, "ESC"), (290, "TAB"), (487, "VOL-"), (684, "VOL+")):
-            self._text(bx_center, 8, blbl, COL_MUTED, size=11.0, bold=True, align="center")
+        for btn_id, bx_center, blbl in ((1, 94, "ESC"), (2, 290, "TAB"), (3, 487, "VOL-"), (4, 684, "VOL+")):
+            if active_btn == btn_id:
+                self._rounded_rect(bx_center - 24, 1, 48, 15, 4, COL_CYAN)
+                self._text(bx_center, 8.5, blbl, COL_BG, size=11.0, bold=True, align="center")
+            else:
+                self._text(bx_center, 8.5, blbl, COL_MUTED, size=11.0, bold=True, align="center")
 
         dot_col = COL_GREEN if connected else COL_AMBER
-        self._circle(22, 31, 6, dot_col)
-        self._text(36, 31, "BT Connected" if connected else "Waiting for BT", COL_TEXT, size=16.0, bold=True)
+        self._circle(22, 32, 6, dot_col)
+        bt_label = "BT Connected" if connected else f"Waiting • {self.device_name}"
+        self._text(36, 32, bt_label, COL_TEXT, size=16.0, bold=True)
 
-        if action_text:
-            self._text(230, 31, action_text, COL_CYAN, size=15.0, bold=True)
+        if action_text and connected:
+            self._text(230, 32, action_text, COL_CYAN, size=15.0, bold=True)
 
         # Render all keycaps with smooth DejaVu Sans
         show_sym = kbd_state.get("symbols", False)
@@ -515,7 +532,7 @@ class WaylandUI:
             ty = max(6, min(H - 6, 479 - raw_x))
             self._circle(tx, ty, 5, COL_CYAN)
 
-    def _render_trackpad(self, W, H, connected, action_text, touch_pos, last_touch_pos, touch_active, left_click_flash):
+    def _render_trackpad(self, W, H, connected, action_text, touch_pos, last_touch_pos, touch_active, left_click_flash, active_btn=None):
         self._fill_rect(0, 0, W, H, COL_BG)
 
         # Top Status Header
@@ -525,9 +542,10 @@ class WaylandUI:
 
         dot_col = COL_GREEN if connected else COL_AMBER
         status_str = "BT Connected" if connected else "Waiting for BT"
-        self._circle(28, 30, 8, dot_col)
-        self._text(48, 30, status_str, COL_TEXT, size=24.0, bold=True)
-        self._text(48, 60, "Vertical Trackpad  •  Dial at Top", COL_MUTED, size=14.0)
+        tw = self._text(W - 18, 30, status_str, COL_TEXT, size=24.0, bold=True, align="right")
+        self._circle(W - 18 - tw - 16, 30, 8, dot_col)
+        sub_hdr = "Vertical Trackpad  •  Dial at Top" if connected else f"Bluetooth Name: {self.device_name}"
+        self._text(W - 18, 60, sub_hdr, COL_MUTED if connected else COL_AMBER, size=14.0, bold=(not connected), align="right")
 
         # Bottom Controls Bar
         footer_h = 64
@@ -540,9 +558,14 @@ class WaylandUI:
         c = self.cairo.lib
         c.cairo_save(self.cr)
         c.cairo_identity_matrix(self.cr)
-        for vy_center, blbl in ((115, "VOL+"), (312, "VOL-"), (509, "RCLK"), (705, "LCLK")):
+        for btn_id, vy_center, blbl in ((4, 115, "VOL+"), (3, 312, "VOL-"), (2, 509, "RCLK"), (1, 705, "LCLK")):
             bx = 799 - vy_center
-            self._text(bx, 13, blbl, COL_MUTED, size=13.0, bold=True, align="center")
+            if active_btn == btn_id:
+                hl_col = COL_BLUE if btn_id == 1 else COL_CYAN
+                self._rounded_rect(bx - 28, 3, 56, 20, 5, hl_col)
+                self._text(bx, 13, blbl, COL_BG, size=13.0, bold=True, align="center")
+            else:
+                self._text(bx, 13, blbl, COL_MUTED, size=13.0, bold=True, align="center")
         c.cairo_restore(self.cr)
 
         # Trackpad Canvas
@@ -560,13 +583,15 @@ class WaylandUI:
 
         # Center watermark when idle
         if not touch_active and not left_click_flash and not action_text:
-            hint = "Trackpad" if connected else "Pair Car Thing"
-            self._text(pad_x + pad_w / 2.0, pad_y + pad_h / 2.0 - 14, hint, COL_BORDER, size=28.0, bold=True, align="center")
-            sub = "Swipe to move  •  Tap to click" if connected else "Settings → Bluetooth → Car Thing HID"
-            self._text(pad_x + pad_w / 2.0, pad_y + pad_h / 2.0 + 20, sub, COL_MUTED, size=15.0, align="center")
+            if connected:
+                self._text(pad_x + pad_w / 2.0, pad_y + pad_h / 2.0 - 14, "Trackpad", COL_BORDER, size=28.0, bold=True, align="center")
+                self._text(pad_x + pad_w / 2.0, pad_y + pad_h / 2.0 + 20, "Swipe to move  •  Tap to click", COL_MUTED, size=15.0, align="center")
+            else:
+                self._text(pad_x + pad_w / 2.0, pad_y + pad_h / 2.0 - 18, self.device_name, COL_AMBER, size=30.0, bold=True, align="center")
+                self._text(pad_x + pad_w / 2.0, pad_y + pad_h / 2.0 + 20, "Pair in Settings → Bluetooth", COL_MUTED, size=16.0, align="center")
 
-        # Action feedback pill (only for non-left-click actions like VOL +/-, RIGHT CLICK, SCROLL)
-        if action_text and action_text != "LEFT CLICK":
+        # Action feedback pill (only for dial/mode actions, never for P1..P4 buttons)
+        if action_text and action_text not in ("LEFT CLICK", "RIGHT CLICK", "VOL +", "VOL -"):
             pill_w = min(pad_w - 32, 220)
             pill_h = 44
             px = pad_x + (pad_w - pill_w) / 2.0
