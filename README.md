@@ -75,7 +75,12 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 ├── pyproject.toml                   # Ruff lint & format configuration
 ├── .github/workflows/
 │   ├── ci.yml                       # Auto-format & Python lint on push / PR
+│   ├── pages.yml                    # Builds & deploys static Web Installer to GitHub Pages
 │   └── release.yml                  # Version-stamped GitHub Release bundler
+├── web/
+│   ├── index.html                   # WebUSB/WebADB Installer & Visual Configurator
+│   ├── style.css                    # Dark HUD-matched stylesheet
+│   └── app.js                       # Client-side Tango WebADB client & config editor
 ├── docs/
 │   ├── assets/
 │   │   └── carthing-overview.svg    # Rendered HUD & physical controls diagram
@@ -119,7 +124,11 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 3. Open [terbium.app](https://terbium.app) in Chrome/Edge, connect to `GX-CHIP` (on Windows, install the **WinUSB** driver via [Zadig](https://zadig.akeo.ie/) for `GX-CHIP` and for `superbird` when it enters fastboot), and flash the [**Thing Labs modded stock ADB image**](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP?tab=versions).
 4. Let the Car Thing reboot normally into Linux (do **not** hold buttons on reboot).
 
-### 2. Install Standalone & Remove Stock Spotify (One Command)
+### 2. Install Standalone & Remove Stock Spotify
+**Option A — Browser Web Installer (Chrome / Edge, no ADB install needed):**
+Open the GitHub Pages **Web Installer & Visual Configurator** (`web/` — enable **Settings → Pages → Source: GitHub Actions** in your repo), click **Connect Car Thing**, customize your modes/buttons, and click **Install / Update Standalone HID**.
+
+**Option B — PowerShell CLI (One Command):**
 Plug the Car Thing into your PC via USB-C, wait ~15s for it to boot, and run:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
@@ -175,9 +184,9 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 
 ## TODO
 
-- [ ] **Web Installer & Configurator (GitHub Pages + WebUSB/WebADB):** Static `github.io` web app (no backend hosting needed) to install/update Car Thing HID, remove Spotify, and visually edit `config.json` directly from Chrome/Edge over WebUSB.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
 - [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
+- [ ] Architecture to support more keyboard language and layout
 
 ---
 

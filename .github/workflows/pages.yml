@@ -1,0 +1,78 @@
+name: Deploy Web Installer (GitHub Pages)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "web/**"
+      - "scripts/**"
+      - "config.json"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Assemble static site & payload manifest
+        shell: bash
+        run: |
+          mkdir -p _site/payload/scripts
+          cp -r web/* _site/
+          cp scripts/run_hid.py scripts/remove_spotify.sh _site/payload/scripts/
+          cp -r scripts/carthing_hid _site/payload/scripts/
+          cp config.json _site/payload/config.json
+          find _site -name "__pycache__" -type d -exec rm -rf {} +
+
+          python - <<'PY'
+          import json, pathlib, re
+
+          init_text = pathlib.Path("scripts/carthing_hid/__init__.py").read_text(encoding="utf-8")
+          m = re.search(r'APP_VERSION\s*=\s*"([^"]+)"', init_text)
+          version = m.group(1) if m else "v0.0.0"
+
+          payload_root = pathlib.Path("_site/payload")
+          files = [
+              {"src": "scripts/run_hid.py", "dest": "/var/lib/carthing-hid/run_hid.py", "exec": True},
+          ]
+          for p in sorted((payload_root / "scripts" / "carthing_hid").rglob("*.py")):
+              rel = p.relative_to(payload_root).as_posix()
+              sub = p.relative_to(payload_root / "scripts").as_posix()
+              files.append({"src": rel, "dest": f"/var/lib/carthing-hid/{sub}", "exec": False})
+
+          manifest = {"version": version, "files": files}
+          (payload_root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(f"Generated manifest.json for {version} ({len(files)} files)")
+          PY
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
