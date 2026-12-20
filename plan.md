@@ -113,11 +113,11 @@ Newline-delimited JSON over Unix domain socket (`/tmp/carthing-hid.sock`) or loc
 ## 5. Implementation Phases
 
 ### Phase 1 — Repo Restructure (`src/carthing_hid/`) & IPC Bridge
-- [ ] Move `scripts/carthing_hid/` → `src/carthing_hid/` (standard Python `src` layout) and update `run_hid.py`, `install_standalone.ps1`, `.github/workflows/{ci,pages,release}.yml`, and docs.
-- [ ] Add `ui/base.py` (`UIAdapter`) and `ui/ipc_bridge.py` (stdlib Unix socket + localhost WebSocket server).
-- [ ] Add `paused` state and external input injection methods (`inject_touch`, `inject_dial`, `inject_button`) to `controller.py`.
-- [ ] Add CLI flags to `scripts/run_hid.py`: `--ui wayland|ws-ipc|sock`, `--port 8766`, `--sock /tmp/carthing-hid.sock`, `--no-evdev`, and `--keep-bluez` (attaches SDP + L2CAP to an already-running `bluetoothd` if present).
-- [ ] Verify zero regression on Standalone (`--standalone` defaults to `--ui wayland`).
+- [x] Move `scripts/carthing_hid/` → `src/carthing_hid/` (standard Python `src` layout) and update `run_hid.py`, `install_standalone.ps1`, `.github/workflows/{ci,pages,release}.yml`, and docs.
+- [x] Add `ui/base.py` (`UIAdapter`) and `ui/ipc_bridge.py` (stdlib Unix socket + localhost WebSocket server).
+- [x] Add `paused` state and external input injection methods (`inject_touch`, `inject_dial`, `inject_button`) to `controller.py`.
+- [x] Add CLI flags to `scripts/run_hid.py`: `--ui wayland|ws-ipc|sock|headless`, `--port 8766`, `--sock /tmp/carthing-hid.sock`, `--no-evdev`, and `--keep-bluez` (attaches SDP + L2CAP to an already-running `bluetoothd` if present).
+- [x] Add regression test suite (`tests/`) and verify zero regression on Standalone (`--standalone` defaults to `--ui wayland`).
 
 ### Phase 2 — DeskThing App (`ecosystems/deskthing/`)
 - [ ] Create `public/manifest.json` and `server/index.js` (~25-line ADB bootstrapper that deploys `/var/lib/carthing-hid/`, starts `run_hid.py --ui ws-ipc --port 8766`, and sends `resume`/`pause` on app focus/blur).

@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
 
 What the installer does:
-1. Pushes `scripts/run_hid.py`, `scripts/carthing_hid/`, and `config.json` to `/var/lib/carthing-hid/` (persistent RW partition).
+1. Pushes `scripts/run_hid.py`, `src/carthing_hid/`, and `config.json` to `/var/lib/carthing-hid/` (persistent RW partition).
 2. Runs `scripts/remove_spotify.sh` to strip stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`) across **both** A/B rootfs slots (`mmcblk0p14` & `mmcblk0p15`).
 3. Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots, remounts `/` read-only, and reboots straight into the HID HUD.
 
@@ -50,11 +50,12 @@ adb shell "sync && supervisorctl restart carthing-hid"
 
 ## 5. Development & Releases
 
-- **Format & Lint locally:**
+- **Format, Lint & Test locally:**
   ```powershell
-  python -m ruff format scripts/
-  python -m ruff check scripts/
-  python -m compileall -q scripts/
+  python -m ruff format src/ scripts/ tests/
+  python -m ruff check src/ scripts/ tests/
+  python -m compileall -q src/ scripts/ tests/
+  python -m unittest discover -s tests -v
   ```
-- **CI (`.github/workflows/ci.yml`):** Auto-formats on push, checks formatting on PRs, and runs `ruff check` + `compileall`.
-- **Release (`.github/workflows/release.yml`):** Push a `v*` tag (e.g. `v0.0.2`) or trigger via GitHub Actions `workflow_dispatch` to stamp `APP_VERSION` in `scripts/carthing_hid/__init__.py`, bundle `hid-thing-<version>.zip`, and publish a GitHub Release.
+- **CI (`.github/workflows/ci.yml`):** Auto-formats on push, checks formatting on PRs, and runs `ruff check`, `compileall`, and the `unittest` suite.
+- **Release (`.github/workflows/release.yml`):** Push a `v*` tag (e.g. `v0.0.4`) or trigger via GitHub Actions `workflow_dispatch` to stamp `APP_VERSION` in `src/carthing_hid/__init__.py` and `web/index.html`, bundle `hid-thing-<version>.zip`, and publish a GitHub Release.

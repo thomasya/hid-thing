@@ -3,7 +3,6 @@
 import ctypes
 import glob
 import os
-import pty
 import select
 import shutil
 import socket
@@ -11,6 +10,11 @@ import struct
 import subprocess
 import threading
 import time
+
+try:
+    import pty
+except ImportError:
+    pty = None
 
 from .constants import (
     BLUETOOTHD_BIN,
@@ -132,12 +136,14 @@ class BluetoothHIDServer:
         adapter="hci0",
         base_dir="/var/lib/carthing-hid",
         device_name="Car Thing HID",
+        keep_bluez=False,
         on_state_change=None,
         get_mode=None,
     ):
         self.adapter = adapter
         self.base_dir = base_dir
         self.device_name = device_name
+        self.keep_bluez = bool(keep_bluez)
         self.on_state_change = on_state_change or (lambda **kwargs: None)
         self.get_mode = get_mode or (lambda: "vertical_dial_top")
         self.running = True
@@ -160,7 +166,19 @@ class BluetoothHIDServer:
         self.outbound_host_idx = 0
         self.auto_reconnect_paused = False
 
+    @staticmethod
+    def _is_bluetoothd_running():
+        try:
+            res = subprocess.run(["pidof", "bluetoothd"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return res.returncode == 0
+        except Exception:
+            return False
+
     def restart_bluez_daemon(self):
+        if self.keep_bluez and self._is_bluetoothd_running():
+            print("[2/5] Attaching to already-running BlueZ daemon (--keep-bluez)...", flush=True)
+            return
+
         bt_conf = "/tmp/bt_hid_main.conf"
         print(f"[2/5] Starting stock BlueZ daemon ({BLUETOOTHD_BIN})...", flush=True)
         subprocess.run(

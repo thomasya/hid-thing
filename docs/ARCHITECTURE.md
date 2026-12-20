@@ -12,7 +12,7 @@ Concise technical overview of the standalone Spotify Car Thing Bluetooth HID con
 
 ---
 
-## 2. Package Layout (`scripts/carthing_hid/`)
+## 2. Package Layout (`src/carthing_hid/`)
 
 | Module | Responsibility |
 | :--- | :--- |
@@ -22,10 +22,12 @@ Concise technical overview of the standalone Spotify Car Thing Bluetooth HID con
 | `bluetooth.py` | Stock BlueZ 5.49 startup (`ControllerMode = dual`, `btmgmt sc on`, `btmgmt advertising off`), `libbluetooth.so` SDP HID registration, `bluetoothctl` PTY `NoInputNoOutput` pairing agent, L2CAP PSM 17/19 server & round-robin reconnect, device list/switch/forget APIs, and HID report senders. |
 | `touch.py` | 200Hz single-finger cursor/tap engine and 2-finger gesture-lock state machine (scroll, pinch-to-zoom, 2-finger tap right-click). |
 | `keyboard.py` | 800×480 QWERTY/`123`/arrow layout, hit-testing, sticky modifiers, and double-tap Shift latch. |
-| `controller.py` | `CarThingHID` coordinator: non-blocking `select()` loop over `evdev`, hardware buttons, rotary dial, mode cycling, and BT menu actions. |
+| `controller.py` | `CarThingHID` coordinator: non-blocking `select()` loop over `evdev`, hardware buttons, rotary dial, mode cycling, pause/resume lifecycle, and IPC actions. |
+| `ui/base.py` | `UIAdapter` interface and `HeadlessUI` adapter. |
 | `ui/cairo_canvas.py` | Color palette and `ctypes` bindings for `/usr/lib/libcairo.so.2`. |
 | `ui/wayland.py` | Raw Wayland SHM client (`/run/wayland/wayland-0`) and 30fps dirty-frame render loop. |
 | `ui/views.py` | Trackpad (Vertical/Horizontal), Keyboard, and Bluetooth Device Picker HUD renderers. |
+| `ui/ipc_bridge.py` | Stdlib localhost WebSocket and Unix domain socket UI/control IPC bridge. |
 
 ---
 

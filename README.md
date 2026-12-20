@@ -32,7 +32,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 | **SoC** | Amlogic S905D2 (Quad-core Cortex-A53 @ 1.8GHz) | Real-time 200Hz input loop & Cairo HUD rendering |
 | **RAM / Flash** | 512MB DDR3L, 4GB eMMC (A/B slots) | Thing Labs modded stock Superbird OS (Linux 4.9.113, ADB enabled) |
 | **Bluetooth** | Cypress/Infineon CYW20706 (BT 5.0 BR/EDR) | BlueZ 5.49 Classic HID (`0x1124`) over L2CAP (`PSM 17` & `19`) |
-| **Display** | 3.97" 480×800 IPS LCD (Weston `transform=90`) | Native Wayland SHM + Cairo HUD (`scripts/carthing_hid/ui/`) |
+| **Display** | 3.97" 480×800 IPS LCD (Weston `transform=90`) | Native Wayland SHM + Cairo HUD (`src/carthing_hid/ui/`) |
 | **Digitizer** | Capacitive 2-Finger Multi-Touch (`tlsc6x_dbg`) | Relative cursor tracking, 2-finger gestures & keyboard hit detection |
 | **Physical Controls** | Rotary dial (with press), Back button, 4 top preset buttons, 5th side button | Scroll/arrows, clicks, volume, copy/paste/undo/redo, Esc/Back |
 | **Power** | USB Type-C (5V) | Any PC port, power bank, or 5V wall adapter |
@@ -88,22 +88,26 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 │   ├── ARCHITECTURE.md              # Protocol, HID descriptors & coordinate math
 │   ├── CONFIGURATION.md             # Full config.json guide & supported key actions
 │   └── IMPLEMENTATION_STEPS.md      # Hardware setup & implementation checklist
-└── scripts/
-    ├── run_hid.py                   # Entrypoint for CarThingHID
-    ├── install_standalone.ps1       # One-command Windows standalone installer (A/B slots)
-    ├── remove_spotify.sh            # Standalone script to strip stock Spotify services
-    └── carthing_hid/
-        ├── __init__.py              # Package version (APP_VERSION)
-        ├── config.py                # JSON config loader, mode selection & action parser
-        ├── constants.py             # Device nodes, evdev, Bluetooth & HID constants
-        ├── bluetooth.py             # Stock BlueZ 5.49, SDP, agent, L2CAP & HID reports
-        ├── keyboard.py              # QWERTY/123 layout, hitboxes & modifier state machine
-        ├── touch.py                 # Single-finger & 2-finger gesture engine
-        ├── controller.py            # Evdev loop, buttons, dial & mode coordinator
-        └── ui/
-            ├── cairo_canvas.py      # Color palette, libcairo bindings & primitives
-            ├── wayland.py           # Wayland SHM client & 30fps render loop
-            └── views.py             # Trackpad, Keyboard & BT Picker HUD renderers
+├── src/
+│   └── carthing_hid/
+│       ├── __init__.py              # Package version (APP_VERSION)
+│       ├── config.py                # JSON config loader, mode selection & action parser
+│       ├── constants.py             # Device nodes, evdev, Bluetooth & HID constants
+│       ├── bluetooth.py             # Stock BlueZ 5.49, SDP, agent, L2CAP & HID reports
+│       ├── keyboard.py              # QWERTY/123 layout, hitboxes & modifier state machine
+│       ├── touch.py                 # Single-finger & 2-finger gesture engine
+│       ├── controller.py            # Evdev loop, buttons, dial, mode & IPC coordinator
+│       └── ui/
+│           ├── base.py              # UIAdapter interface & HeadlessUI
+│           ├── cairo_canvas.py      # Color palette, libcairo bindings & primitives
+│           ├── wayland.py           # Wayland SHM client & 30fps render loop
+│           ├── views.py             # Trackpad, Keyboard & BT Picker HUD renderers
+│           └── ipc_bridge.py        # Localhost WebSocket & Unix socket IPC bridge
+├── scripts/
+│   ├── run_hid.py                   # Entrypoint for CarThingHID
+│   ├── install_standalone.ps1       # One-command Windows standalone installer (A/B slots)
+│   └── remove_spotify.sh            # Standalone script to strip stock Spotify services
+└── tests/                           # Unit & regression test suite
 ```
 
 ---
@@ -135,7 +139,7 @@ Plug the Car Thing into your PC via USB-C, wait ~15s for it to boot, and run:
 powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
 This script automatically:
-- Installs [scripts/run_hid.py](scripts/run_hid.py), the [scripts/carthing_hid/](scripts/carthing_hid/) package, and [config.json](config.json) persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
+- Installs [scripts/run_hid.py](scripts/run_hid.py), the [src/carthing_hid/](src/carthing_hid/) package, and [config.json](config.json) persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
 - Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and splash assets) across **both** A/B rootfs slots and remounts `/` read-only.
 - Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD using stock BlueZ 5.49.
 

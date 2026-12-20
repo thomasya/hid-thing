@@ -389,12 +389,21 @@ def parse_key_combo(action_str):
     return mods, keycode
 
 
+def merge_config(override_dict, base_cfg=None):
+    """Merge an override dict onto base_cfg (or DEFAULT_CONFIG) and resolve enabled_modes."""
+    cfg = _deep_merge(base_cfg if isinstance(base_cfg, dict) else DEFAULT_CONFIG, override_dict)
+    cfg["enabled_modes"] = resolve_enabled_modes(cfg.get("modes"))
+    return cfg
+
+
 def load_config(base_dir):
     """Load config.json from base_dir (or repo root), merging safely onto DEFAULT_CONFIG."""
     cfg = copy.deepcopy(DEFAULT_CONFIG)
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     candidates = [
         os.path.join(base_dir, "config.json"),
         os.path.join(os.path.dirname(base_dir), "config.json"),
+        os.path.join(repo_root, "config.json"),
         "/var/lib/carthing-hid/config.json",
     ]
     loaded_path = None

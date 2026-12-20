@@ -1,4 +1,4 @@
-"""Main CarThingHID coordinator: evdev loop, hardware buttons, rotary dial, and mode cycling."""
+"""Main CarThingHID coordinator: evdev loop, hardware buttons, rotary dial, mode cycling, and IPC control."""
 
 import os
 import select
@@ -8,15 +8,22 @@ import sys
 import time
 
 from .bluetooth import BluetoothHIDServer
-from .config import MOUSE_BUTTON_BITS, load_config, parse_consumer_action, parse_key_combo
+from .config import MOUSE_BUTTON_BITS, load_config, merge_config, parse_consumer_action, parse_key_combo
 from .constants import (
+    ABS_MT_POSITION_X,
+    ABS_MT_POSITION_Y,
+    ABS_MT_SLOT,
+    ABS_MT_TRACKING_ID,
     BTN_0,
+    BTN_TOUCH,
     CONSUMER_AC_BACK,
     DEV_BUTTONS,
     DEV_DIAL,
     DEV_TOUCH,
+    EV_ABS,
     EV_KEY,
     EV_REL,
+    EV_SYN,
     HID_KEY_ESC,
     HID_KEY_LEFT,
     HID_KEY_RIGHT,
@@ -38,7 +45,17 @@ from .constants import (
 )
 from .keyboard import KeyboardEngine
 from .touch import TouchEngine
-from .ui import WaylandUI
+from .ui import HeadlessUI, IPCBridge, WaylandUI
+
+BUTTON_ID_TO_KEYCODE = {
+    1: KEY_1,
+    2: KEY_2,
+    3: KEY_3,
+    4: KEY_4,
+    5: KEY_MUTE_BTN,
+    6: KEY_ENTER,
+    7: KEY_ESC_BTN,
+}
 
 
 def parse_evdev_events(data):
@@ -54,16 +71,33 @@ def parse_evdev_events(data):
 
 
 class CarThingHID:
-    """Coordinates Bluetooth HID, evdev hardware inputs, touch/keyboard engines, and Wayland UI."""
+    """Coordinates Bluetooth HID, evdev hardware inputs, touch/keyboard engines, and display/IPC UI."""
 
-    def __init__(self, adapter="hci0", base_dir=None):
+    def __init__(
+        self,
+        adapter="hci0",
+        base_dir=None,
+        ui_mode="wayland",
+        ipc_port=8766,
+        ipc_sock="/tmp/carthing-hid.sock",
+        enable_evdev=True,
+        keep_bluez=False,
+        standalone=None,
+    ):
         self.running = True
+        self.paused = False
         self.held_mouse_buttons = 0
         self.fd_map = {}
         self.ui = None
+        self.ui_mode = ui_mode
+        self.ipc_port = int(ipc_port)
+        self.ipc_sock = ipc_sock
+        self.enable_evdev = bool(enable_evdev)
+        self.standalone = standalone
 
         if base_dir is None:
             base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.base_dir = base_dir
 
         print("=" * 68, flush=True)
         print("    SPOTIFY CAR THING BLUETOOTH HID CONTROLLER", flush=True)
@@ -80,6 +114,7 @@ class CarThingHID:
             adapter=adapter,
             base_dir=base_dir,
             device_name=self.config.get("device_name", "Car Thing HID"),
+            keep_bluez=keep_bluez,
             on_state_change=self.ui_update,
             get_mode=lambda: self.mode,
         )
@@ -104,6 +139,123 @@ class CarThingHID:
     def disconnect_host(self):
         self.held_mouse_buttons = 0
         self.bt.disconnect_current_host()
+
+    # ---------------- Pause / Resume & Dynamic Config ----------------
+
+    def pause(self):
+        """Pause active input processing while keeping the Bluetooth L2CAP link alive."""
+        if self.paused:
+            return
+        self.paused = True
+        if self.held_mouse_buttons:
+            self.held_mouse_buttons = 0
+            self.bt.send_mouse(buttons=0)
+        self.touch.active = False
+        self.touch.two_finger_active = False
+        self.kbd.clear_pressed()
+        self.ui_update(active=False, touch_active=False, touch_pos2=None, btn_held=None)
+
+    def resume(self):
+        """Resume active input processing."""
+        if not self.paused:
+            return
+        self.paused = False
+        self.ui_update(active=True, mode=self.mode)
+
+    def apply_config(self, new_cfg_dict):
+        """Live-apply an updated configuration dictionary without dropping Bluetooth."""
+        self.config = merge_config(new_cfg_dict, base_cfg=self.config)
+        self.enabled_modes = self.config["enabled_modes"]
+        self.reverse_dial_scroll = bool(self.config.get("touchpad", {}).get("reverse_dial_scroll", False))
+        tp_cfg = self.config.get("touchpad", {})
+        self.touch.sens_x = float(tp_cfg.get("sensitivity_x", 1.3))
+        self.touch.sens_y = float(tp_cfg.get("sensitivity_y", 1.3))
+        self.touch.deadzone_px = int(tp_cfg.get("deadzone_px", 1))
+        self.touch.pinch_step_px = max(4.0, float(tp_cfg.get("pinch_step_px", 18.0)))
+        self.touch.scroll_step_px = max(4.0, float(tp_cfg.get("scroll_step_px", 20.0)))
+        if self.mode != MODE_BT_MENU and self.mode not in self.enabled_modes:
+            self.mode = self.enabled_modes[0]
+        self.ui_update(
+            mode=self.mode,
+            enabled_modes=self.enabled_modes,
+            button_cfg=self.config.get("buttons", {}),
+            device_name=self.config.get("device_name", "Car Thing HID"),
+        )
+
+    # ---------------- External Input Injection & IPC Commands ----------------
+
+    def inject_touch(self, raw_x=None, raw_y=None, down=True, slot=0):
+        """Inject a touch frame through TouchEngine so all gesture/hitbox rules apply identically."""
+        if self.paused:
+            return
+        slot_id = 0 if int(slot) == 0 else 1
+        self.touch.process_event(EV_ABS, ABS_MT_SLOT, slot_id)
+        if down:
+            self.touch.process_event(EV_ABS, ABS_MT_TRACKING_ID, slot_id)
+            if raw_x is not None:
+                self.touch.process_event(EV_ABS, ABS_MT_POSITION_X, int(raw_x))
+            if raw_y is not None:
+                self.touch.process_event(EV_ABS, ABS_MT_POSITION_Y, int(raw_y))
+            if slot_id == 0 and not self.touch.active:
+                self.touch.process_event(EV_KEY, BTN_TOUCH, 1)
+            self.touch.process_event(EV_SYN, 0, 0)
+        else:
+            self.touch.process_event(EV_ABS, ABS_MT_TRACKING_ID, -1)
+            if not self.touch.slots[0]["active"] and not self.touch.slots[1]["active"]:
+                self.touch.process_event(EV_KEY, BTN_TOUCH, 0)
+            self.touch.process_event(EV_SYN, 0, 0)
+
+    def inject_dial(self, delta):
+        if self.paused or not delta:
+            return
+        self._handle_dial_event(EV_REL, int(delta))
+
+    def inject_button(self, btn_id=None, code=None, down=True):
+        if self.paused:
+            return
+        ev_code = int(code) if code is not None else BUTTON_ID_TO_KEYCODE.get(int(btn_id or 0))
+        if ev_code is not None:
+            self._handle_button_event(EV_KEY, ev_code, 1 if down else 0)
+
+    def handle_ipc_command(self, msg):
+        cmd = str(msg.get("cmd", "")).strip().lower()
+        if cmd == "pause":
+            self.pause()
+        elif cmd == "resume":
+            self.resume()
+        elif cmd == "toggle_mode":
+            self.toggle_mode()
+        elif cmd == "set_mode":
+            target = msg.get("mode")
+            if target == MODE_BT_MENU:
+                self.open_bt_menu()
+            elif target in self.enabled_modes:
+                self.mode = target
+                self.ui_update(mode=self.mode)
+        elif cmd == "bt_list":
+            self.refresh_bt_menu()
+        elif cmd == "bt_connect" and msg.get("mac"):
+            self.bt.connect_to_host(str(msg["mac"]), on_done=self.refresh_bt_menu)
+        elif cmd == "bt_disconnect":
+            self.disconnect_host()
+            self.refresh_bt_menu(action="Disconnected")
+        elif cmd == "bt_forget" and msg.get("mac"):
+            self.bt.forget_host(str(msg["mac"]), on_done=self.refresh_bt_menu)
+        elif cmd == "input_touch":
+            self.inject_touch(
+                raw_x=msg.get("raw_x"),
+                raw_y=msg.get("raw_y"),
+                down=bool(msg.get("down", True)),
+                slot=int(msg.get("slot", 0)),
+            )
+        elif cmd == "input_dial":
+            self.inject_dial(msg.get("delta", 0))
+        elif cmd == "input_button":
+            self.inject_button(btn_id=msg.get("id"), code=msg.get("code"), down=bool(msg.get("down", True)))
+        elif cmd == "update_config" and isinstance(msg.get("config"), dict):
+            self.apply_config(msg["config"])
+
+    # ---------------- Bluetooth Device Menu ----------------
 
     def open_bt_menu(self):
         if self.mode != MODE_BT_MENU:
@@ -147,17 +299,35 @@ class CarThingHID:
                     self.bt.forget_host(dev["mac"], on_done=self.refresh_bt_menu)
                     return
 
+    # ---------------- UI & Hardware Startup ----------------
+
     def start_ui(self):
+        dev_name = self.config.get("device_name", "Car Thing HID")
+        btn_cfg = self.config.get("buttons", {})
         try:
-            for _ in range(20):
-                if os.path.exists("/run/wayland/wayland-0"):
-                    break
-                time.sleep(0.4)
-            self.ui = WaylandUI(
-                device_name=self.config.get("device_name", "Car Thing HID"),
-                enabled_modes=self.enabled_modes,
-                button_cfg=self.config.get("buttons", {}),
-            )
+            if self.ui_mode in ("ws-ipc", "sock"):
+                self.ui = IPCBridge(
+                    transport=self.ui_mode,
+                    port=self.ipc_port,
+                    sock_path=self.ipc_sock,
+                    device_name=dev_name,
+                    enabled_modes=self.enabled_modes,
+                    button_cfg=btn_cfg,
+                    on_command=self.handle_ipc_command,
+                )
+            elif self.ui_mode == "headless":
+                self.ui = HeadlessUI()
+            else:
+                for _ in range(20):
+                    if os.path.exists("/run/wayland/wayland-0"):
+                        break
+                    time.sleep(0.4)
+                self.ui = WaylandUI(
+                    device_name=dev_name,
+                    enabled_modes=self.enabled_modes,
+                    button_cfg=btn_cfg,
+                )
+
             if not self.ui.start():
                 self.ui = None
             else:
@@ -167,9 +337,13 @@ class CarThingHID:
             self.ui = None
 
     def stop_stock_services(self):
-        standalone = os.environ.get("CARTHING_STANDALONE") == "1" or ("--standalone" in sys.argv)
-        if standalone:
-            print("[1/5] Standalone boot mode — starting HID UI...", flush=True)
+        is_standalone = (
+            self.standalone
+            if self.standalone is not None
+            else (os.environ.get("CARTHING_STANDALONE") == "1" or ("--standalone" in sys.argv))
+        )
+        if is_standalone or self.ui_mode in ("ws-ipc", "sock", "headless"):
+            print(f"[1/5] Starting HID UI ({self.ui_mode})...", flush=True)
             self.start_ui()
             return
 
@@ -187,8 +361,11 @@ class CarThingHID:
         self.start_ui()
 
     def open_inputs(self):
-        print("[4/5] Opening confirmed hardware input nodes...")
         self.fd_map.clear()
+        if not self.enable_evdev:
+            print("[4/5] Hardware evdev polling disabled (--no-evdev); using IPC input.", flush=True)
+            return
+        print("[4/5] Opening confirmed hardware input nodes...")
         for dev_path, kind, label in (
             (DEV_TOUCH, "touch", "Touchscreen (tlsc6x_dbg)"),
             (DEV_DIAL, "dial", "Rotary Dial (rotary@0)"),
@@ -343,6 +520,10 @@ class CarThingHID:
                     last_outbound_attempt = now
                     self.bt.try_next_outbound()
 
+            if not self.fd_map:
+                time.sleep(0.02)
+                continue
+
             try:
                 r, _, _ = select.select(list(self.fd_map.keys()), [], [], 0.005)
                 for fd in r:
@@ -351,7 +532,7 @@ class CarThingHID:
                         chunk = os.read(fd, 24 * 32)
                     except (BlockingIOError, OSError):
                         continue
-                    if not chunk:
+                    if not chunk or self.paused:
                         continue
 
                     for ev_type, code, val in parse_evdev_events(chunk):
@@ -362,6 +543,7 @@ class CarThingHID:
                         elif dev_kind == "buttons":
                             self._handle_button_event(ev_type, code, val)
 
-                self.touch.check_timeouts()
+                if not self.paused:
+                    self.touch.check_timeouts()
             except Exception:
                 time.sleep(0.005)

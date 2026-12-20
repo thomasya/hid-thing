@@ -10,11 +10,12 @@ import threading
 import time
 
 from ..constants import MODE_BT_MENU, MODE_HORIZONTAL_PAD, MODE_VERTICAL_PAD
+from .base import UIAdapter
 from .cairo_canvas import CairoCanvas
 from .views import render_bt_menu_view, render_keyboard_view, render_trackpad_view
 
 
-class WaylandUI:
+class WaylandUI(UIAdapter):
     """Manages Wayland SHM surface, thread-safe UI state, and 30fps dirty-frame rendering."""
 
     BUF_W = 800

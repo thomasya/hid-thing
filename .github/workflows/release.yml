@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version tag (e.g. v0.0.1)"
+        description: "Release version tag (e.g. v0.0.4)"
         required: true
         type: string
 
@@ -44,7 +44,7 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Resolved release version: ${VERSION}"
 
-      - name: Stamp version in scripts/carthing_hid/__init__.py and web/index.html
+      - name: Stamp version in src/carthing_hid/__init__.py and web/index.html
         shell: bash
         run: |
           python - <<'PY'
@@ -52,7 +52,7 @@ jobs:
 
           version = "${{ steps.ver.outputs.version }}"
 
-          init_path = pathlib.Path("scripts/carthing_hid/__init__.py")
+          init_path = pathlib.Path("src/carthing_hid/__init__.py")
           init_text = init_path.read_text(encoding="utf-8")
           updated, count = re.subn(
               r'^(\s*APP_VERSION\s*=\s*)"[^"]*"',
@@ -62,7 +62,7 @@ jobs:
               flags=re.MULTILINE,
           )
           if count != 1:
-              raise SystemExit("Failed to locate APP_VERSION in scripts/carthing_hid/__init__.py")
+              raise SystemExit("Failed to locate APP_VERSION in src/carthing_hid/__init__.py")
           init_path.write_text(updated, encoding="utf-8")
           print(f"Stamped APP_VERSION = {version!r} in {init_path}")
 
@@ -87,8 +87,8 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain scripts/carthing_hid/__init__.py web/index.html)" ]; then
-            git add scripts/carthing_hid/__init__.py web/index.html
+          if [ -n "$(git status --porcelain src/carthing_hid/__init__.py web/index.html)" ]; then
+            git add src/carthing_hid/__init__.py web/index.html
             git commit -m "release: ${VERSION} [skip ci]"
             git push origin HEAD:main
           fi
@@ -97,20 +97,21 @@ jobs:
             git push origin "$VERSION"
           fi
 
-      - name: Lint and syntax-check release files
+      - name: Lint, syntax-check, and run unit tests
         run: |
           python -m pip install --upgrade ruff
-          ruff check scripts/
-          python -m compileall -q scripts/
+          ruff check src/ scripts/ tests/
+          python -m compileall -q src/ scripts/ tests/
+          python -m unittest discover -s tests -v
 
       - name: Package release archive
         shell: bash
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
           STAGE="dist/hid-thing-${VERSION}"
-          mkdir -p "${STAGE}/scripts"
+          mkdir -p "${STAGE}/scripts" "${STAGE}/src"
           cp scripts/run_hid.py scripts/install_standalone.ps1 scripts/remove_spotify.sh "${STAGE}/scripts/"
-          cp -r scripts/carthing_hid "${STAGE}/scripts/"
+          cp -r src/carthing_hid "${STAGE}/src/"
           find "${STAGE}" -name "__pycache__" -type d -exec rm -rf {} +
           cp README.md config.json "${STAGE}/"
           (cd dist && zip -r "hid-thing-${VERSION}.zip" "hid-thing-${VERSION}")
