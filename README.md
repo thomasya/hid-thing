@@ -91,7 +91,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
         └── ui/
             ├── cairo_canvas.py      # Color palette, libcairo bindings & primitives
             ├── wayland.py           # Wayland SHM client & 30fps render loop
-            └── views.py             # Trackpad & Keyboard HUD renderers
+            └── views.py             # Trackpad, Keyboard & BT Picker HUD renderers
 ```
 
 ---
@@ -119,7 +119,7 @@ Plug the Car Thing into your PC via USB-C, wait ~15s for it to boot, and run:
 powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
 This script automatically:
-- Installs [scripts/run_hid.py](scripts/run_hid.py) and the [scripts/carthing_hid/](scripts/carthing_hid/) package persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
+- Installs [scripts/run_hid.py](scripts/run_hid.py), the [scripts/carthing_hid/](scripts/carthing_hid/) package, and [config.json](config.json) persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
 - Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and splash assets) across **both** A/B rootfs slots and remounts `/` read-only.
 - Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD using stock BlueZ 5.49.
 
@@ -135,7 +135,7 @@ This script automatically:
 
 ## Controls and Tips
 
-- **Back Button (Top Right):** Cycle through **Vertical Trackpad → Horizontal Trackpad → Horizontal Keyboard**.
+- **Back Button (or on-screen `BACK` pill):** Cycle through enabled modes (default: **Vertical Trackpad → Horizontal Trackpad → Horizontal Keyboard**), or return from `BT Devices`.
 - **5th Side Button (`ESC`):** Sends `ESC` on PC/Mac/Linux or system `Back` (`AC Back`) on Android phones.
 - **Trackpad Modes (Vertical & Horizontal):**
   - **1-Finger Swipe / Tap:** Move cursor / Left Click (touch dot flashes blue).
@@ -172,6 +172,7 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 - [ ] **Web Installer & Configurator (GitHub Pages + WebUSB/WebADB):** Static `github.io` web app (no backend hosting needed) to install/update Car Thing HID, remove Spotify, and visually edit `config.json` directly from Chrome/Edge over WebUSB.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
 - [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
+- [ ] **Visual Diagram / Render in README:** Add a rendered image/diagram showing the screen and explaining all buttons and functions.
 
 ---
 
