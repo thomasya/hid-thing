@@ -21,7 +21,7 @@
   let rafId = null;
   let pendingFullRender = false;
   let state = {
-    version: "v0.0.8",
+    version: "v0.0.9",
     active: true,
     evdev_enabled: true,
     ignore_back_btn: true,
@@ -337,7 +337,7 @@
     } else {
       statusText.textContent = `Waiting for BT  •  ${state.device_name || "Car Thing HID"}`;
     }
-    $("appVersion").textContent = state.version || "v0.0.8";
+    $("appVersion").textContent = state.version || "v0.0.9";
   }
 
   function connectWebSocket() {

@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## v0.0.9
+- **Smoother DeskThing 2-Finger Gestures:** Moved `IPCBridge` broadcasts (`src/carthing_hid/ui/ipc_bridge.py`) off the `evdev` touch thread into an async ~25 FPS throttled background loop (with instant delivery for discrete events & `TCP_NODELAY`), batched DeskThing HUD updates in `ecosystems/deskthing/client/app.js` with `requestAnimationFrame` + GPU-composited `translate3d` touch dots, and relaxed the 2-finger slot timeout (`0.22s`) in `src/carthing_hid/touch.py`.
+- **DeskThing Reconnect Watchdog:** Added a 10-second `_ensureRunning()` watchdog to `ecosystems/deskthing/server/index.js` so unplugging/replugging or rebooting the Car Thing while DeskThing Desktop stays open automatically re-launches the on-device HID daemon and restores Bluetooth discoverability.
+- **DeskThing App Icon:** Replaced `ecosystems/deskthing/icon.svg` with a clean monochrome Keyboard + Mouse Pointer `currentColor` icon matching DeskThing's native white store & client icon style.
+
 ## v0.0.8
 - **DeskThing Direct Repository Download (`latest.json`):** Updated `ecosystems/deskthing/build_zip.py` and `.github/workflows/release.yml` to output `carthing-hid-deskthing-<version>.zip` and DeskThing v0.11 `latest.json` metadata (with `sha512` hash, base64 SVG icon, and GitHub Release `updateUrl`) so users can install and auto-update directly via **DeskThing Desktop → Downloads → Apps → Add Repository (`https://github.com/thomasya/hid-thing`)**.
 
