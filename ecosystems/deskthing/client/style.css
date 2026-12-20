@@ -169,6 +169,8 @@ body {
 
 .touch-dot {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 48px;
   height: 48px;
   margin-left: -24px;
@@ -176,6 +178,7 @@ body {
   border-radius: 50%;
   background: var(--green);
   pointer-events: none;
+  will-change: transform;
   display: flex;
   align-items: center;
   justify-content: center;

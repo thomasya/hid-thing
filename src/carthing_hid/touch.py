@@ -128,12 +128,13 @@ class TouchEngine:
 
     def check_timeouts(self):
         now_rel = time.time()
+        timeout_s = 0.22 if self.two_finger_active else 0.14
         for sl in (0, 1):
-            if self.slots[sl]["active"] and (now_rel - self.slots[sl]["last_time"] > 0.14):
+            if self.slots[sl]["active"] and (now_rel - self.slots[sl]["last_time"] > timeout_s):
                 self.slots[sl]["active"] = False
                 if self.two_finger_active:
                     self._end_two_finger()
-        if self.active and (now_rel - self.last_time > 0.14):
+        if self.active and (now_rel - self.last_time > timeout_s):
             if self.two_finger_active:
                 self._end_two_finger()
             self._on_up()

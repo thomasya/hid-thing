@@ -7,6 +7,7 @@ import os
 import socket
 import struct
 import threading
+import time
 
 from .. import APP_VERSION
 from ..constants import MODE_HORIZONTAL_PAD, MODE_KEYBOARD, MODE_VERTICAL_PAD
@@ -84,6 +85,11 @@ class IPCBridge(UIAdapter):
         self.clients = set()
         self.clients_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        self._dirty_event = threading.Event()
+        self._dirty = False
+        self._immediate_dirty = False
+        self._last_broadcast = 0.0
+        self._touch_min_interval = 0.04  # ~25 FPS cap for high-frequency touch motion
 
         modes = list(enabled_modes) if enabled_modes else [MODE_VERTICAL_PAD, MODE_HORIZONTAL_PAD, MODE_KEYBOARD]
         self.state = {
@@ -134,6 +140,7 @@ class IPCBridge(UIAdapter):
                 srv.listen(8)
                 self.server_sock = srv
                 self.running = True
+                threading.Thread(target=self._broadcast_loop, daemon=True).start()
                 threading.Thread(target=self._accept_loop, args=(False,), daemon=True).start()
                 print(f"      • Local Unix socket IPC bridge active ({self.sock_path}).", flush=True)
             else:
@@ -144,6 +151,7 @@ class IPCBridge(UIAdapter):
                 self.bound_port = srv.getsockname()[1]
                 self.server_sock = srv
                 self.running = True
+                threading.Thread(target=self._broadcast_loop, daemon=True).start()
                 threading.Thread(target=self._accept_loop, args=(True,), daemon=True).start()
                 print(
                     f"      • Localhost WebSocket IPC bridge active (ws://{self.host}:{self.bound_port}).", flush=True
@@ -185,69 +193,110 @@ class IPCBridge(UIAdapter):
         bt_devices=None,
     ):
         changed = False
+        discrete_changed = False
         with self.state_lock:
             if kbd_keys is not None:
                 self._kbd_keys = list(kbd_keys)
-                changed = True
+                changed = discrete_changed = True
             if active is not None and active != self.state["active"]:
                 self.state["active"] = bool(active)
-                changed = True
+                changed = discrete_changed = True
             if mode is not None and mode != self.state["mode"]:
                 self.state["mode"] = mode
-                changed = True
+                changed = discrete_changed = True
             if enabled_modes is not None:
                 self.state["enabled_modes"] = list(enabled_modes)
-                changed = True
+                changed = discrete_changed = True
             if button_cfg is not None:
                 self.state["button_cfg"] = button_cfg
-                changed = True
+                changed = discrete_changed = True
             if connected is not None and connected != self.state["connected"]:
                 self.state["connected"] = bool(connected)
-                changed = True
+                changed = discrete_changed = True
             if device_name is not None and device_name != self.state["device_name"]:
                 self.state["device_name"] = device_name
-                changed = True
+                changed = discrete_changed = True
             if host_mac is not None and host_mac != self.state["host_mac"]:
                 self.state["host_mac"] = host_mac
-                changed = True
+                changed = discrete_changed = True
             if host_name is not None and host_name != self.state["host_name"]:
                 self.state["host_name"] = host_name
-                changed = True
+                changed = discrete_changed = True
             if action is not None:
                 self.state["action_text"] = action
-                changed = True
+                changed = discrete_changed = True
             if touch_active is not None and touch_active != self.state["touch_active"]:
                 self.state["touch_active"] = bool(touch_active)
                 if not touch_active:
                     self.state["touch_pos"] = None
                     self.state["touch_pos2"] = None
-                changed = True
+                changed = discrete_changed = True
             if touch_pos is not None:
-                self.state["touch_pos"] = list(touch_pos)
-                changed = True
+                new_pos = list(touch_pos)
+                if new_pos != self.state["touch_pos"]:
+                    self.state["touch_pos"] = new_pos
+                    changed = True
             if touch_pos2 != "_UNSET_":
-                self.state["touch_pos2"] = list(touch_pos2) if touch_pos2 is not None else None
-                changed = True
+                new_pos2 = list(touch_pos2) if touch_pos2 is not None else None
+                if new_pos2 != self.state["touch_pos2"]:
+                    if (new_pos2 is None) != (self.state["touch_pos2"] is None):
+                        discrete_changed = True
+                    self.state["touch_pos2"] = new_pos2
+                    changed = True
             if left_click != self.state["left_click"]:
                 self.state["left_click"] = bool(left_click)
-                changed = True
+                changed = discrete_changed = True
             if btn_flash is not None:
                 self.state["btn_flash"] = btn_flash
-                changed = True
+                changed = discrete_changed = True
             elif self.state["btn_flash"] is not None:
                 self.state["btn_flash"] = None
+                changed = discrete_changed = True
             if btn_held != "_UNSET_" and btn_held != self.state["btn_held"]:
                 self.state["btn_held"] = btn_held
-                changed = True
+                changed = discrete_changed = True
             if kbd_state is not None:
                 self.state["kbd_state"].update(kbd_state)
-                changed = True
+                changed = discrete_changed = True
             if bt_devices is not None:
                 self.state["bt_devices"] = list(bt_devices)
-                changed = True
+                changed = discrete_changed = True
+
+            if changed:
+                self._dirty = True
+                if discrete_changed:
+                    self._immediate_dirty = True
 
         if changed:
-            self.broadcast(self.snapshot_state())
+            self._dirty_event.set()
+
+    def _broadcast_loop(self):
+        """Asynchronous state broadcaster: instant for discrete events, ~25fps throttled for touch motion."""
+        while self.running:
+            self._dirty_event.wait(0.25)
+            if not self.running:
+                break
+            self._dirty_event.clear()
+
+            while self.running:
+                with self.state_lock:
+                    if not self._dirty:
+                        break
+                    immediate = self._immediate_dirty
+                now = time.monotonic()
+                if not immediate:
+                    wait_s = self._touch_min_interval - (now - self._last_broadcast)
+                    if wait_s > 0:
+                        self._dirty_event.wait(wait_s)
+                        self._dirty_event.clear()
+                        continue
+                with self.state_lock:
+                    if not self._dirty:
+                        break
+                    self._dirty = False
+                    self._immediate_dirty = False
+                self._last_broadcast = time.monotonic()
+                self.broadcast(self.snapshot_state())
 
     def broadcast(self, payload):
         with self.clients_lock:
@@ -270,6 +319,11 @@ class IPCBridge(UIAdapter):
                 conn, _ = self.server_sock.accept()
             except OSError:
                 break
+            if is_websocket:
+                try:
+                    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                except OSError:
+                    pass
             threading.Thread(target=self._handle_client, args=(conn, is_websocket), daemon=True).start()
 
     def _perform_ws_handshake(self, conn):
@@ -394,6 +448,7 @@ class IPCBridge(UIAdapter):
 
     def close(self):
         self.running = False
+        self._dirty_event.set()
         if self.server_sock:
             try:
                 self.server_sock.close()

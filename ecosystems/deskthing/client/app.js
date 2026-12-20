@@ -18,6 +18,8 @@
   let ws = null;
   let reconnectTimer = null;
   let kbdLayout = [];
+  let rafId = null;
+  let pendingFullRender = false;
   let state = {
     version: "v0.0.8",
     active: true,
@@ -109,6 +111,41 @@
     }
   }
 
+  function renderTouchDots() {
+    const wm = $("trackpadWatermark");
+    wm.classList.toggle("hidden", Boolean(state.touch_active || state.left_click));
+
+    const dot1 = $("touchDot1");
+    const dot2 = $("touchDot2");
+    const multi = Boolean(state.touch_active && state.touch_pos2);
+    if (state.touch_active && state.touch_pos) {
+      const [rx, ry] = state.touch_pos;
+      const tx = Math.max(24, Math.min(702 - 24, ry - 10));
+      const ty = Math.max(24, Math.min(400 - 24, 479 - rx - 32));
+      dot1.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      dot1.classList.remove("hidden", "click", "multi");
+      if (multi) dot1.classList.add("multi");
+      else if (state.left_click) dot1.classList.add("click");
+    } else if (state.left_click) {
+      dot1.style.transform = "translate3d(351px, 200px, 0)";
+      dot1.classList.remove("hidden", "multi");
+      dot1.classList.add("click");
+    } else {
+      dot1.classList.add("hidden");
+    }
+
+    if (multi) {
+      const [rx2, ry2] = state.touch_pos2;
+      const tx2 = Math.max(24, Math.min(702 - 24, ry2 - 10));
+      const ty2 = Math.max(24, Math.min(400 - 24, 479 - rx2 - 32));
+      dot2.style.transform = `translate3d(${tx2}px, ${ty2}px, 0)`;
+      dot2.classList.remove("hidden");
+      dot2.classList.add("multi");
+    } else {
+      dot2.classList.add("hidden");
+    }
+  }
+
   function renderTrackpad() {
     const vertical = state.mode === MODE_VERTICAL;
     const pad = $("trackpadCanvas");
@@ -116,7 +153,6 @@
 
     const wm = $("trackpadWatermark");
     wm.classList.toggle("vertical", vertical);
-    wm.classList.toggle("hidden", Boolean(state.touch_active || state.left_click));
 
     const title = $("wmTitle");
     if (state.connected) {
@@ -135,38 +171,7 @@
       $("wmLine3").classList.add("hidden");
     }
 
-    const dot1 = $("touchDot1");
-    const dot2 = $("touchDot2");
-    const multi = Boolean(state.touch_active && state.touch_pos2);
-    if (state.touch_active && state.touch_pos) {
-      const [rx, ry] = state.touch_pos;
-      const tx = Math.max(24, Math.min(702 - 24, ry - 10));
-      const ty = Math.max(24, Math.min(400 - 24, 479 - rx - 32));
-      dot1.style.left = `${tx}px`;
-      dot1.style.top = `${ty}px`;
-      dot1.classList.remove("hidden", "click", "multi");
-      if (multi) dot1.classList.add("multi");
-      else if (state.left_click) dot1.classList.add("click");
-    } else if (state.left_click) {
-      dot1.style.left = "351px";
-      dot1.style.top = "200px";
-      dot1.classList.remove("hidden", "multi");
-      dot1.classList.add("click");
-    } else {
-      dot1.classList.add("hidden");
-    }
-
-    if (multi) {
-      const [rx2, ry2] = state.touch_pos2;
-      const tx2 = Math.max(24, Math.min(702 - 24, ry2 - 10));
-      const ty2 = Math.max(24, Math.min(400 - 24, 479 - rx2 - 32));
-      dot2.style.left = `${tx2}px`;
-      dot2.style.top = `${ty2}px`;
-      dot2.classList.remove("hidden");
-      dot2.classList.add("multi");
-    } else {
-      dot2.classList.add("hidden");
-    }
+    renderTouchDots();
   }
 
   function renderKeyboard() {
@@ -352,15 +357,41 @@
       render();
     });
 
+    function scheduleRender(touchOnly) {
+      if (!touchOnly) pendingFullRender = true;
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (pendingFullRender) {
+          pendingFullRender = false;
+          render();
+        } else if (state.mode === MODE_VERTICAL || state.mode === MODE_HORIZONTAL) {
+          renderTouchDots();
+        }
+      });
+    }
+
     ws.addEventListener("message", (ev) => {
       try {
         const msg = JSON.parse(ev.data);
         if (msg.type === "state") {
-          if (Array.isArray(msg.kbd_keys) && msg.kbd_keys.length) {
+          const prev = state;
+          const hasLayout = Array.isArray(msg.kbd_keys) && msg.kbd_keys.length > 0;
+          if (hasLayout) {
             kbdLayout = msg.kbd_keys;
           }
+          const touchOnly =
+            !hasLayout &&
+            msg.mode === prev.mode &&
+            msg.connected === prev.connected &&
+            msg.host_name === prev.host_name &&
+            msg.action_text === prev.action_text &&
+            msg.btn_flash === prev.btn_flash &&
+            msg.btn_held === prev.btn_held &&
+            msg.left_click === prev.left_click &&
+            (msg.mode === MODE_VERTICAL || msg.mode === MODE_HORIZONTAL);
           state = Object.assign({}, state, msg);
-          render();
+          scheduleRender(touchOnly);
         }
       } catch (err) {
         // ignore malformed frames
