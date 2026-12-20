@@ -18,10 +18,10 @@ if ($devs -notmatch "\tdevice\b") {
 }
 
 # 2. Push persistent HID files to /var/lib/carthing-hid (writable /dev/settings partition)
-Write-Host "[1/4] Pushing HID controller and Cairo UI to /var/lib/carthing-hid..." -ForegroundColor Yellow
-adb shell "mkdir -p /var/lib/carthing-hid"
-adb push .\scripts\hid_ui.py /var/lib/carthing-hid/hid_ui.py
+Write-Host "[1/4] Pushing HID controller package and Cairo UI to /var/lib/carthing-hid..." -ForegroundColor Yellow
+adb shell "rm -rf /var/lib/carthing-hid/carthing_hid /var/lib/carthing-hid/hid_ui.py && mkdir -p /var/lib/carthing-hid"
 adb push .\scripts\run_hid.py /var/lib/carthing-hid/run_hid.py
+adb push .\scripts\carthing_hid /var/lib/carthing-hid/carthing_hid
 adb shell "chmod +x /var/lib/carthing-hid/run_hid.py"
 
 # 3. Push and run Spotify removal script

@@ -44,14 +44,14 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Resolved release version: ${VERSION}"
 
-      - name: Stamp APP_VERSION in scripts/hid_ui.py
+      - name: Stamp APP_VERSION in scripts/carthing_hid/__init__.py
         shell: bash
         run: |
           python - <<'PY'
           import pathlib, re
 
           version = "${{ steps.ver.outputs.version }}"
-          path = pathlib.Path("scripts/hid_ui.py")
+          path = pathlib.Path("scripts/carthing_hid/__init__.py")
           text = path.read_text(encoding="utf-8")
           updated, count = re.subn(
               r'^(\s*APP_VERSION\s*=\s*)"[^"]*"',
@@ -61,7 +61,7 @@ jobs:
               flags=re.MULTILINE,
           )
           if count != 1:
-              raise SystemExit("Failed to locate APP_VERSION in scripts/hid_ui.py")
+              raise SystemExit("Failed to locate APP_VERSION in scripts/carthing_hid/__init__.py")
           path.write_text(updated, encoding="utf-8")
           print(f"Stamped APP_VERSION = {version!r} in {path}")
           PY
@@ -73,8 +73,8 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain scripts/hid_ui.py)" ]; then
-            git add scripts/hid_ui.py
+          if [ -n "$(git status --porcelain scripts/carthing_hid/__init__.py)" ]; then
+            git add scripts/carthing_hid/__init__.py
             git commit -m "release: ${VERSION} [skip ci]"
             git push origin HEAD:main
           fi
@@ -87,7 +87,7 @@ jobs:
         run: |
           python -m pip install --upgrade ruff
           ruff check scripts/
-          python -m py_compile scripts/run_hid.py scripts/hid_ui.py
+          python -m compileall -q scripts/
 
       - name: Package release archive
         shell: bash
@@ -95,7 +95,9 @@ jobs:
           VERSION="${{ steps.ver.outputs.version }}"
           STAGE="dist/hid-thing-${VERSION}"
           mkdir -p "${STAGE}/scripts"
-          cp scripts/run_hid.py scripts/hid_ui.py scripts/install_standalone.ps1 scripts/remove_spotify.sh "${STAGE}/scripts/"
+          cp scripts/run_hid.py scripts/install_standalone.ps1 scripts/remove_spotify.sh "${STAGE}/scripts/"
+          cp -r scripts/carthing_hid "${STAGE}/scripts/"
+          find "${STAGE}" -name "__pycache__" -type d -exec rm -rf {} +
           cp README.md "${STAGE}/"
           (cd dist && zip -r "hid-thing-${VERSION}.zip" "hid-thing-${VERSION}")
 

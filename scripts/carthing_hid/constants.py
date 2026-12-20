@@ -1,0 +1,100 @@
+"""Hardware device nodes, evdev codes, Bluetooth L2CAP, and USB HID constants."""
+
+# Confirmed Hardware Device Nodes
+DEV_TOUCH = "/dev/input/event3"
+DEV_DIAL = "/dev/input/event1"
+DEV_BUTTONS = "/dev/input/event0"
+
+# Stock BlueZ 5.49 binary & discoverability crash patch (8-byte ARM NOPs)
+BLUETOOTHD_BIN = "/usr/libexec/bluetooth/bluetoothd"
+BLUETOOTHD_PATCH_OFFSET = 0x4BF38
+BLUETOOTHD_PATCH_ORIG = bytes.fromhex("980094e51ad8ffeb")
+BLUETOOTHD_PATCH_NOP = bytes.fromhex("0000a0e10000a0e1")
+
+# Bluetooth L2CAP / HID Protocol Constants
+L2CAP_PSM_CONTROL = 0x0011  # PSM 17
+L2CAP_PSM_INTERRUPT = 0x0013  # PSM 19
+SOL_BLUETOOTH = 274
+BT_SECURITY = 4
+BT_SECURITY_MEDIUM = 2
+
+HID_PREFIX_DATA_INPUT = 0xA1
+REPORT_ID_KEYBOARD = 0x01
+REPORT_ID_MOUSE = 0x02
+REPORT_ID_CONSUMER = 0x03
+
+# Operating Modes (cycled by Back button)
+MODE_VERTICAL_PAD = "vertical_dial_top"
+MODE_HORIZONTAL_PAD = "horizontal_touchpad"
+MODE_KEYBOARD = "horizontal"
+
+# Linux Evdev Constants
+EV_SYN = 0x00
+EV_KEY = 0x01
+EV_REL = 0x02
+EV_ABS = 0x03
+
+ABS_X = 0x00
+ABS_Y = 0x01
+ABS_MT_SLOT = 0x2F  # 47
+ABS_MT_POSITION_X = 0x35  # 53
+ABS_MT_POSITION_Y = 0x36  # 54
+ABS_MT_TRACKING_ID = 0x39  # 57
+
+BTN_TOUCH = 0x14A  # 330
+BTN_0 = 0x100  # 256
+KEY_ESC_BTN = 1  # Car Thing Back button
+KEY_ENTER = 28  # Dial press
+KEY_MUTE_BTN = 50  # Car Thing 5th side button (mute/settings)
+KEY_BACK = 158
+KEY_BACKSPACE = 14
+KEY_1 = 2
+KEY_2 = 3
+KEY_3 = 4
+KEY_4 = 5
+
+REL_X = 0x00
+REL_Y = 0x01
+REL_HWHEEL = 0x06  # Confirmed bit 0x40 on rotary@0
+REL_DIAL = 0x07
+REL_WHEEL = 0x08
+
+# Consumer Control Usage IDs
+CONSUMER_VOL_UP = 0x00E9
+CONSUMER_VOL_DOWN = 0x00EA
+CONSUMER_AC_BACK = 0x0224  # Android/iOS System Back
+
+# USB HID Keyboard Modifiers & Usage IDs
+MOD_LEFT_CTRL = 0x01
+MOD_LEFT_SHIFT = 0x02
+MOD_LEFT_ALT = 0x04
+MOD_LEFT_GUI = 0x08
+
+HID_KEY_A, HID_KEY_B, HID_KEY_C, HID_KEY_D, HID_KEY_E = 0x04, 0x05, 0x06, 0x07, 0x08
+HID_KEY_F, HID_KEY_G, HID_KEY_H, HID_KEY_I, HID_KEY_J = 0x09, 0x0A, 0x0B, 0x0C, 0x0D
+HID_KEY_K, HID_KEY_L, HID_KEY_M, HID_KEY_N, HID_KEY_O = 0x0E, 0x0F, 0x10, 0x11, 0x12
+HID_KEY_P, HID_KEY_Q, HID_KEY_R, HID_KEY_S, HID_KEY_T = 0x13, 0x14, 0x15, 0x16, 0x17
+HID_KEY_U, HID_KEY_V, HID_KEY_W, HID_KEY_X, HID_KEY_Y = 0x18, 0x19, 0x1A, 0x1B, 0x1C
+HID_KEY_Z = 0x1D
+
+HID_KEY_1, HID_KEY_2, HID_KEY_3, HID_KEY_4, HID_KEY_5 = 0x1E, 0x1F, 0x20, 0x21, 0x22
+HID_KEY_6, HID_KEY_7, HID_KEY_8, HID_KEY_9, HID_KEY_0 = 0x23, 0x24, 0x25, 0x26, 0x27
+
+HID_KEY_ENTER = 0x28
+HID_KEY_ESC = 0x29
+HID_KEY_BACKSPACE = 0x2A
+HID_KEY_TAB = 0x2B
+HID_KEY_SPACE = 0x2C
+HID_KEY_MINUS = 0x2D
+HID_KEY_EQUAL = 0x2E
+HID_KEY_LEFTBRACE = 0x2F
+HID_KEY_RIGHTBRACE = 0x30
+HID_KEY_SEMICOLON = 0x33
+HID_KEY_APOSTROPHE = 0x34
+HID_KEY_COMMA = 0x36
+HID_KEY_DOT = 0x37
+HID_KEY_SLASH = 0x38
+HID_KEY_RIGHT = 0x4F
+HID_KEY_LEFT = 0x50
+HID_KEY_DOWN = 0x51
+HID_KEY_UP = 0x52

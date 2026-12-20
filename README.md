@@ -2,7 +2,6 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Target: Spotify Car Thing](https://img.shields.io/badge/Hardware-Spotify%20Car%20Thing%20(Superbird)-1DB954.svg)](https://github.com/thinglabsoss)
-[![Protocol: Bluetooth Classic HID](https://img.shields.io/badge/Protocol-Bluetooth%20Classic%20HID%201.1-0078D4.svg)](https://www.bluetooth.com)
 [![Python: 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 
 Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone, plug-and-play **Bluetooth Mouse, Trackpad, and Keyboard controller** for Windows, macOS, Linux, and Android.
@@ -18,10 +17,8 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
   2. **Horizontal Trackpad (Landscape)** — Same clean HUD chrome with rotated touch area for wide desktop swiping.
   3. **Horizontal QWERTY Keyboard** — Full-width 800×480 on-screen keyboard with `123` symbols, `↑ ↓ ← →` arrow keys, double-tap latched `SHIFT`, sticky `CTRL`/`ALT`/`WIN` modifiers, and `COPY`/`PASTE` (`UNDO`/`REDO` with Shift) hardware shortcuts.
 - **2-Finger Multi-Touch Gestures**: Two-finger scroll, two-finger tap for Right Click, and two-finger pinch-to-zoom (`Ctrl + Scroll`).
-- **Hold-to-Drag Selection**: Hold `LCLK` (Preset 1) while swiping the trackpad to highlight text or drag windows; in Keyboard mode, latch `SHIFT` (double-tap) and turn the dial or tap arrows to select text.
-- **Smart 5th Side Button**: Automatically detects whether the connected host is a PC (`ESC`) or a phone (`Android Back` via Consumer `AC Back`) from its Bluetooth device class.
-- **Native Wayland + Cairo HUD**: Zero-dependency Python controller rendering directly onto Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) via `libcairo.so.2` (`DejaVu Sans`), showing live touch indicators, connected host name, inline button highlights, and a `Disconnect` button (with a 3-minute per-device reconnect cooldown).
-- **Standalone A/B-Slot Boot & Self-Patching BlueZ**: Removes stock Spotify across both A/B rootfs slots (`mmcblk0p14` & `mmcblk0p15`), runs under `supervisord`, and automatically patches stock BlueZ 5.49's discoverability crash on-device on first boot.
+- **Native Wayland + Cairo HUD**: Zero-dependency Python controller rendering directly onto Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) via `libcairo.so.2` (`DejaVu Sans`), showing live touch indicators, connected host name, inline button highlights, and a `Disconnect` button.
+- **Self-Patching BlueZ**: automatically patches stock BlueZ 5.49's discoverability crash on-device on first boot.
 
 ---
 
@@ -32,7 +29,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 | **SoC** | Amlogic S905D2 (Quad-core Cortex-A53 @ 1.8GHz) | Real-time 200Hz input loop & Cairo HUD rendering |
 | **RAM / Flash** | 512MB DDR3L, 4GB eMMC (A/B slots) | Thing Labs modded stock Superbird OS (Linux 4.9.113, ADB enabled) |
 | **Bluetooth** | Cypress/Infineon CYW20706 (BT 5.0 BR/EDR) | BlueZ 5.49 Classic HID (`0x1124`) over L2CAP (`PSM 17` & `19`) |
-| **Display** | 3.97" 480×800 IPS LCD (Weston `transform=90`) | Native Wayland SHM + Cairo HUD (`scripts/hid_ui.py`) |
+| **Display** | 3.97" 480×800 IPS LCD (Weston `transform=90`) | Native Wayland SHM + Cairo HUD (`scripts/carthing_hid/ui/`) |
 | **Digitizer** | Capacitive 2-Finger Multi-Touch (`tlsc6x_dbg`) | Relative cursor tracking, 2-finger gestures & keyboard hit detection |
 | **Physical Controls** | Rotary dial (with press), Back button, 4 top preset buttons, 5th side button | Scroll/arrows, clicks, volume, copy/paste/undo/redo, Esc/Back |
 | **Power** | USB Type-C (5V) | Any PC port, power bank, or 5V wall adapter |
@@ -71,14 +68,28 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 ```text
 ├── README.md                        # Project overview, quickstart & controls
+├── pyproject.toml                   # Ruff lint & format configuration
+├── .github/workflows/
+│   ├── ci.yml                       # Auto-format & Python lint on push / PR
+│   └── release.yml                  # Version-stamped GitHub Release bundler
 ├── docs/
 │   ├── ARCHITECTURE.md              # Protocol, HID descriptors & coordinate math
 │   └── IMPLEMENTATION_STEPS.md      # Hardware setup & implementation checklist
 └── scripts/
-    ├── run_hid.py                   # Standalone Bluetooth HID controller & input engine
-    ├── hid_ui.py                    # Native Wayland SHM + Cairo TrueType HUD
+    ├── run_hid.py                   # Entrypoint for CarThingHID
     ├── install_standalone.ps1       # One-command Windows standalone installer (A/B slots)
-    └── remove_spotify.sh            # Standalone script to strip stock Spotify services
+    ├── remove_spotify.sh            # Standalone script to strip stock Spotify services
+    └── carthing_hid/
+        ├── __init__.py              # Package version (APP_VERSION)
+        ├── constants.py             # Device nodes, evdev, Bluetooth & HID constants
+        ├── bluetooth.py             # BlueZ 5.49 auto-patcher, SDP, agent, L2CAP & reports
+        ├── keyboard.py              # QWERTY/123 layout, hitboxes & modifier state machine
+        ├── touch.py                 # Single-finger & 2-finger gesture engine
+        ├── controller.py            # Evdev loop, buttons, dial & mode coordinator
+        └── ui/
+            ├── cairo_canvas.py      # Color palette, libcairo bindings & primitives
+            ├── wayland.py           # Wayland SHM client & 30fps render loop
+            └── views.py             # Trackpad & Keyboard HUD renderers
 ```
 
 ---
@@ -86,11 +97,10 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 ## 5-Minute Quickstart
 
 ### 1. Flash Thing Labs Stock ADB Image onto Car Thing
-> Use the **[Thing Labs image (with ADB enabled)](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP?tab=versions)**
 
 1. Unplug the Car Thing.
 2. Hold down **Preset Buttons 1 & 4** (leftmost and rightmost top buttons) while plugging the USB-C cable into your PC. Hold for 3–5 seconds, then release (the screen stays black).
-3. Open [terbium.app](https://terbium.app) in Chrome/Edge, connect to `GX-CHIP` (on Windows, install the **WinUSB** driver via [Zadig](https://zadig.akeo.ie/) for `GX-CHIP` and for `superbird` when it enters fastboot), and flash the **Thing Labs modded stock ADB image**.
+3. Open [terbium.app](https://terbium.app) in Chrome/Edge, connect to `GX-CHIP` (on Windows, install the **WinUSB** driver via [Zadig](https://zadig.akeo.ie/) for `GX-CHIP` and for `superbird` when it enters fastboot), and flash the [**Thing Labs modded stock ADB image**](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP?tab=versions)**.
 4. Let the Car Thing reboot normally into Linux (do **not** hold buttons on reboot).
 
 ### 2. Install Standalone & Remove Stock Spotify (One Command)
@@ -99,20 +109,21 @@ Plug the Car Thing into your PC via USB-C, wait ~15s for it to boot, and run:
 powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
 This script automatically:
-- Installs [scripts/run_hid.py](scripts/run_hid.py) and [scripts/hid_ui.py](scripts/hid_ui.py) persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
+- Installs [scripts/run_hid.py](scripts/run_hid.py) and the [scripts/carthing_hid/](scripts/carthing_hid/) package persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
 - Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and splash assets) across **both** A/B rootfs slots and remounts `/` read-only.
 - Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD. On first boot, `run_hid.py` automatically patches stock BlueZ 5.49 into `/var/lib/carthing-hid/bluetoothd_patched`.
 
 *(If you only want to strip stock Spotify on a freshly flashed Car Thing without installing the HID controller, push and run `scripts/remove_spotify.sh` via ADB.)*
 
 ### 3. Pair with Your Host (PC / Mac / Linux / Android)
+*tested in windows 10 and android 17*
 1. Open Bluetooth settings on your device and select **`Car Thing HID`**.
 2. Once paired, the HUD turns green (`BT Connected` + host name) and auto-reconnects on future boots.
 3. To switch hosts, tap **`Disconnect`** on the HUD — the current host is put on a 3-minute cooldown while Car Thing becomes immediately available for another device.
 
 ---
 
-## Controls
+## Controls and Tips
 
 - **Back Button (Top Right):** Cycle through **Vertical Trackpad → Horizontal Trackpad → Horizontal Keyboard**.
 - **5th Side Button (`ESC`):** Sends `ESC` on PC/Mac/Linux or system `Back` (`AC Back`) on Android phones.
@@ -125,6 +136,9 @@ This script automatically:
   - **Touchscreen:** Full QWERTY + `123` symbols + `↑ ↓ ← →` arrows + `SHIFT` (single tap = one-shot, double tap = latched) + sticky `CTRL` / `ALT` / `WIN`.
   - **Rotary Dial:** Left / Right arrow keys (works with latched `SHIFT` to select text), press for `Enter`.
   - **Preset 1 / 2 / 3 / 4:** `COPY` / `PASTE` (or `UNDO` / `REDO` when `SHIFT` is active) / `VOL-` / `VOL+`.
+
+- **Hold-to-Drag Selection**: Hold `LCLK` (Preset 1) while swiping the trackpad to highlight text or drag windows; in Keyboard mode, latch `SHIFT` (double-tap) and turn the dial or tap arrows to select text.
+- **Smart 5th Side Button**: Automatically detects whether the connected host is a PC (`ESC`) or a phone (`Android Back` via Consumer `AC Back`) from its Bluetooth device class.
 
 ---
 
