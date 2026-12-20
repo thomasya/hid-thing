@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## v0.0.3
+- **User Configuration (`config.json`):** Added zero-dependency JSON configuration for `device_name`, boolean `modes` selection (`vertical_touchpad`, `horizontal_touchpad`, `keyboard`), `touchpad` sensitivity/deadzone/scroll/pinch tuning, and per-mode custom `buttons` mappings (with `shift_label` / `shift_action` support).
+- **Expanded Custom Key & Consumer Actions:** Added support for `f1`–`f24`, numpad keys, extended navigation/symbol keys, right-side modifiers, expanded media/system consumer actions (`brightness_up`/`down`, `play_pause`, `mute`, `ac_home`, `ac_back`, etc.), and raw hex escape hatches (`key:0xNN`, `consumer:0xNNNN`).
+- **On-Screen Bluetooth Device Selection Page:** Added a dedicated `BT Devices` picker accessible from the bottom bar to view paired PCs/phones, switch/connect to a specific host, disconnect (without cooldown), or forget devices.
+- **Unified 3-Mode HUD Layout:** Aligned Vertical Trackpad, Horizontal Trackpad, and Keyboard onto a shared 800×480 layout component (top button strip, right dial/back bar clear of the dial bezel, and shared bottom BT status bar).
+- **Stock BlueZ 5.49 (No Binary Patching):** Switched to `ControllerMode = dual` with `btmgmt sc on` and `btmgmt advertising off`, eliminating the BlueZ binary patcher while keeping reliable Windows (`Type=7` SC) and Android auto-reconnect.
+- **Modular Codebase & Docs:** Refactored `run_hid.py` and `hid_ui.py` into `scripts/carthing_hid/`, added [docs/CONFIGURATION.md](docs/CONFIGURATION.md), and condensed [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/IMPLEMENTATION_STEPS.md](docs/IMPLEMENTATION_STEPS.md).
+
+## v0.0.2
+- Made `Back: Trackpad` clickable in the keyboard bottom strip and removed the duplicate top-right `Trackpad` button.
+- Proofread `README.md` and updated `.gitignore` for Ruff cache hygiene.
+
+## v0.0.1
+- Initial standalone Bluetooth Classic HID release for Spotify Car Thing (Superbird).
+- 3-mode Back cycle (Vertical Trackpad, Horizontal Trackpad, Horizontal QWERTY Keyboard with arrows, latched Shift, and Copy/Paste/Undo/Redo presets).
+- 2-finger multi-touch gestures (scroll, tap right-click, pinch-to-zoom), holdable `LCLK` drag-select, and host-aware 5th side button (PC `ESC` / Android `AC Back`).
+- Native Wayland SHM + Cairo TrueType HUD (`libcairo.so.2`, `DejaVu Sans`).
+- Dual-slot A/B standalone installer (`scripts/install_standalone.ps1`) and Spotify removal script (`scripts/remove_spotify.sh`).
+- GitHub Actions CI (`ci.yml`) and tag-based Release (`release.yml`) pipelines.

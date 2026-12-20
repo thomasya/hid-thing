@@ -68,6 +68,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 ```text
 ├── README.md                        # Project overview, quickstart & controls
+├── CHANGELOG.md                     # Release history
 ├── config.json                      # User configuration (modes, sensitivity, button mappings)
 ├── pyproject.toml                   # Ruff lint & format configuration
 ├── .github/workflows/
