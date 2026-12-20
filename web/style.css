@@ -141,6 +141,11 @@ code {
   margin-bottom: 16px;
 }
 
+.card-head > div:first-child {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
 .card-head h2 {
   margin: 0 0 4px;
   font-size: 1.1rem;
@@ -204,6 +209,8 @@ code {
   background: #1c2330;
   border: 1px solid var(--border);
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .status-pill.connected {
@@ -237,7 +244,7 @@ code {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -257,11 +264,21 @@ code {
 }
 
 .btn-green {
-  background: var(--green);
-  color: #08120c;
+  background: #13281d;
+  border-color: var(--green);
+  color: var(--green-soft);
   align-items: flex-start;
   text-align: left;
-  padding: 12px 16px;
+  padding: 14px 16px;
+}
+
+.btn-cyan {
+  background: #12272c;
+  border-color: #39c5cf;
+  color: #7ee9f0;
+  align-items: flex-start;
+  text-align: left;
+  padding: 14px 16px;
 }
 
 .btn-blue {
@@ -321,6 +338,25 @@ code {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
+}
+
+.action-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.action-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mt-sm {
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .action-grid-2,
+  .action-grid-3 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .progress-wrap {

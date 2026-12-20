@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Car Thing HID — Web Installer &amp; Configurator</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -58,26 +58,29 @@
         <span class="status-pill" id="deviceStatus">Not connected</span>
       </div>
 
-      <div class="action-grid">
+      <div class="action-grid action-grid-2">
         <button class="btn btn-green" id="btnInstall" disabled>
           Install / Update Standalone HID
-          <span class="btn-sub">Pushes code + config.json, removes Spotify, sets A/B autostart &amp; reboots</span>
+          <span class="btn-sub">Pushes code + config.json, disables Spotify, sets A/B autostart &amp; reboots</span>
         </button>
+        <button class="btn btn-cyan" id="btnRestoreDeskThing" disabled>
+          Switch to DeskThing (Restore Chromium)
+          <span class="btn-sub">Disables Standalone autostart &amp; restores Chromium on both A/B slots</span>
+        </button>
+      </div>
+
+      <div class="action-grid action-grid-3 mt-sm">
         <button class="btn btn-blue" id="btnPushConfig" disabled>
           Push config.json &amp; Restart
-          <span class="btn-sub">Applies your button, mode, and sensitivity settings in ~2 seconds</span>
+          <span class="btn-sub">Applies button, mode &amp; sensitivity edits in ~2s</span>
         </button>
         <button class="btn btn-secondary" id="btnLoadDeviceConfig" disabled>
           Load config.json from Device
-          <span class="btn-sub">Reads current /var/lib/carthing-hid/config.json into the editor</span>
+          <span class="btn-sub">Reads /var/lib/carthing-hid/config.json into editor</span>
         </button>
         <button class="btn btn-danger-outline" id="btnRemoveSpotify" disabled>
           Disable Stock Spotify Only
-          <span class="btn-sub">Runs remove_spotify.sh across both A/B slots (keeps Chromium for DeskThing)</span>
-        </button>
-        <button class="btn btn-secondary" id="btnRestoreDeskThing" disabled>
-          Switch to DeskThing (Restore Chromium)
-          <span class="btn-sub">Disables Standalone autostart &amp; restores Chromium on both A/B slots</span>
+          <span class="btn-sub">Runs remove_spotify.sh (keeps Chromium for DeskThing)</span>
         </button>
       </div>
 
