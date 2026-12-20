@@ -190,7 +190,15 @@ def build_keyboard_layout():
     ):
         keys.append({"rect": rect, "label": lbl, "sym": lbl, "key": code, "sym_key": code, "sym_mod": 0})
 
-    keys.append({"rect": (622, 18, 120, 24), "label": "Trackpad", "sym": "Trackpad", "action": "toggle_mode"})
+    keys.append(
+        {
+            "rect": (470, 449, 160, 24),
+            "label": "Back: Trackpad",
+            "sym": "Back: Trackpad",
+            "action": "toggle_mode",
+            "footer_btn": True,
+        }
+    )
     keys.append(
         {
             "rect": (12, 449, 108, 24),
@@ -198,6 +206,7 @@ def build_keyboard_layout():
             "sym": "Disconnect",
             "action": "disconnect_bt",
             "only_connected": True,
+            "footer_btn": True,
         }
     )
     return keys

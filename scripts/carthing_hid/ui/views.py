@@ -82,7 +82,7 @@ def render_keyboard_view(
     pressed_idx = kbd_state.get("pressed", None)
 
     for idx, k in enumerate(kbd_keys):
-        if k.get("only_connected") and not connected:
+        if k.get("footer_btn") or (k.get("only_connected") and not connected):
             continue
         kx, ky, kw, kh = k["rect"]
         action = k.get("action")
@@ -142,11 +142,13 @@ def render_keyboard_view(
     else:
         canvas.text(290, 461, "Dial: ← / →  •  Press: Enter", COL_MUTED, size=13.5, align="center")
 
-    if active_btn == 7:
-        canvas.rounded_rect(470, 449, 160, 24, 5, COL_CYAN)
+    back_pressed = any(idx == pressed_idx and k.get("action") == "toggle_mode" for idx, k in enumerate(kbd_keys))
+    if active_btn == 7 or back_pressed:
+        canvas.rounded_rect(470, 449, 160, 24, 5, COL_GREEN if back_pressed else COL_CYAN)
         canvas.text(550, 461, "Back: Trackpad", COL_BG, size=13.5, bold=True, align="center")
     else:
-        canvas.text(550, 461, "Back: Trackpad", COL_MUTED, size=13.5, align="center")
+        canvas.rounded_rect(470, 449, 160, 24, 5, COL_ACCENT_BG, COL_BORDER, 1.0)
+        canvas.text(550, 461, "Back: Trackpad", COL_TEXT, size=13.5, align="center")
 
     canvas.text(w - 12, 462, APP_VERSION, COL_BORDER, size=11.0, align="right")
 

@@ -1,4 +1,4 @@
-"""Bluetooth Classic HID server: BlueZ 5.49 auto-patcher, SDP, PTY pairing agent, L2CAP & HID reports."""
+"""Bluetooth Classic HID server: stock BlueZ 5.49, SDP, PTY pairing agent, L2CAP & HID reports."""
 
 import ctypes
 import glob
@@ -13,9 +13,6 @@ import time
 
 from .constants import (
     BLUETOOTHD_BIN,
-    BLUETOOTHD_PATCH_NOP,
-    BLUETOOTHD_PATCH_OFFSET,
-    BLUETOOTHD_PATCH_ORIG,
     BT_SECURITY,
     BT_SECURITY_MEDIUM,
     HID_PREFIX_DATA_INPUT,
@@ -154,41 +151,9 @@ class BluetoothHIDServer:
         self.outbound_host_idx = 0
         self.disconnect_cooldowns = {}  # mac.upper() -> expire_time
 
-    def _ensure_patched_bluetoothd(self):
-        """Return path to patched BlueZ 5.49 daemon, auto-patching stock binary if needed."""
-        candidates = [
-            os.path.join(self.base_dir, "bluetoothd_patched"),
-            "/var/lib/carthing-hid/bluetoothd_patched",
-            "/tmp/bluetoothd_patched",
-        ]
-        for path in candidates:
-            if os.path.exists(path):
-                return path
-
-        try:
-            with open(BLUETOOTHD_BIN, "rb") as f:
-                data = bytearray(f.read())
-            off = BLUETOOTHD_PATCH_OFFSET
-            if data[off : off + len(BLUETOOTHD_PATCH_ORIG)] == BLUETOOTHD_PATCH_ORIG:
-                data[off : off + len(BLUETOOTHD_PATCH_NOP)] = BLUETOOTHD_PATCH_NOP
-                for target in (os.path.join(self.base_dir, "bluetoothd_patched"), "/tmp/bluetoothd_patched"):
-                    try:
-                        with open(target, "wb") as out:
-                            out.write(data)
-                        os.chmod(target, 0o755)
-                        print(f"      • Auto-patched stock BlueZ 5.49 -> {target}", flush=True)
-                        return target
-                    except Exception:
-                        continue
-        except Exception as e:
-            print(f"      [!] BlueZ auto-patch notice: {e}", flush=True)
-
-        return BLUETOOTHD_BIN
-
     def restart_bluez_daemon(self):
-        bt_bin = self._ensure_patched_bluetoothd()
         bt_conf = "/tmp/bt_hid_main.conf"
-        print(f"[2/5] Starting BlueZ daemon ({bt_bin})...", flush=True)
+        print(f"[2/5] Starting stock BlueZ daemon ({BLUETOOTHD_BIN})...", flush=True)
         subprocess.run(
             ["killall", "-9", "bluetoothd", "bluetoothd_patched", "bluetoothctl"],
             stdout=subprocess.DEVNULL,
@@ -196,7 +161,8 @@ class BluetoothHIDServer:
         )
         subprocess.run(["rm", "-f", "/var/run/sdp"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-        # Write isolated HID BlueZ config in /tmp so stock /etc/bluetooth/main.conf stays untouched
+        # Write isolated HID BlueZ config in /tmp so stock /etc/bluetooth/main.conf stays untouched.
+        # ControllerMode = dual avoids a BlueZ 5.49 NULL-deref crash in settings_changed() under bredr-only mode.
         try:
             with open(bt_conf, "w") as f:
                 f.write(
@@ -205,7 +171,7 @@ class BluetoothHIDServer:
                     "Class = 0x0025c0\n"
                     "DiscoverableTimeout = 0\n"
                     "PairableTimeout = 0\n"
-                    "ControllerMode = bredr\n"
+                    "ControllerMode = dual\n"
                 )
         except Exception as e:
             print(f"      [!] Config write notice: {e}", flush=True)
@@ -228,18 +194,41 @@ class BluetoothHIDServer:
         except Exception as e:
             print(f"      [!] Settings update: {e}", flush=True)
 
-        # Enable Secure Connections (SC) before bluetoothd starts for clean cold-boot reconnects
-        subprocess.run(["btmgmt", "power", "off"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["btmgmt", "sc", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["btmgmt", "power", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(0.5)
+        # Enable Secure Connections (SC) and keep BLE advertising off so hosts discover Classic BR/EDR HID
+        self._enable_secure_connections()
+        time.sleep(0.3)
 
         try:
-            self.bluez_proc = subprocess.Popen([bt_bin, "-f", bt_conf, "-C", "-E", "-P", "input,dev_strategy", "-n"])
+            self.bluez_proc = subprocess.Popen(
+                [BLUETOOTHD_BIN, "-f", bt_conf, "-C", "-E", "-P", "input,dev_strategy", "-n"]
+            )
             time.sleep(1.2)
-            print("      • BlueZ daemon running in user-space HID mode.", flush=True)
+            # Verify secure-conn stayed enabled after bluetoothd init (required for Windows Type=7 link keys)
+            if not self._has_secure_connections():
+                self._enable_secure_connections()
+                time.sleep(0.3)
+            print("      • Stock BlueZ daemon running in user-space HID mode.", flush=True)
         except Exception as e:
             print(f"      [!] BlueZ start notice: {e}", flush=True)
+
+    @staticmethod
+    def _has_secure_connections():
+        try:
+            out = subprocess.check_output(["btmgmt", "info"], text=True, stderr=subprocess.DEVNULL, timeout=2)
+            for line in out.splitlines():
+                if "current settings:" in line:
+                    return "secure-conn" in line
+        except Exception:
+            pass
+        return False
+
+    @staticmethod
+    def _enable_secure_connections():
+        subprocess.run(["btmgmt", "power", "off"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.2)
+        subprocess.run(["btmgmt", "sc", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["btmgmt", "advertising", "off"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["btmgmt", "power", "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def setup_bluetooth(self):
         print("[3/5] Configuring radio, SDP HID profile & pairing agent...", flush=True)

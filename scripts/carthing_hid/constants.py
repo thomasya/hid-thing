@@ -5,11 +5,8 @@ DEV_TOUCH = "/dev/input/event3"
 DEV_DIAL = "/dev/input/event1"
 DEV_BUTTONS = "/dev/input/event0"
 
-# Stock BlueZ 5.49 binary & discoverability crash patch (8-byte ARM NOPs)
+# Stock BlueZ 5.49 daemon binary
 BLUETOOTHD_BIN = "/usr/libexec/bluetooth/bluetoothd"
-BLUETOOTHD_PATCH_OFFSET = 0x4BF38
-BLUETOOTHD_PATCH_ORIG = bytes.fromhex("980094e51ad8ffeb")
-BLUETOOTHD_PATCH_NOP = bytes.fromhex("0000a0e10000a0e1")
 
 # Bluetooth L2CAP / HID Protocol Constants
 L2CAP_PSM_CONTROL = 0x0011  # PSM 17

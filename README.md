@@ -18,7 +18,6 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
   3. **Horizontal QWERTY Keyboard** — Full-width 800×480 on-screen keyboard with `123` symbols, `↑ ↓ ← →` arrow keys, double-tap latched `SHIFT`, sticky `CTRL`/`ALT`/`WIN` modifiers, and `COPY`/`PASTE` (`UNDO`/`REDO` with Shift) hardware shortcuts.
 - **2-Finger Multi-Touch Gestures**: Two-finger scroll, two-finger tap for Right Click, and two-finger pinch-to-zoom (`Ctrl + Scroll`).
 - **Native Wayland + Cairo HUD**: Zero-dependency Python controller rendering directly onto Car Thing's stock Weston compositor (`/run/wayland/wayland-0`) via `libcairo.so.2` (`DejaVu Sans`), showing live touch indicators, connected host name, inline button highlights, and a `Disconnect` button.
-- **Self-Patching BlueZ**: automatically patches stock BlueZ 5.49's discoverability crash on-device on first boot.
 
 ---
 
@@ -51,11 +50,11 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 │   • 200Hz evdev parser (32-bit ARM input_event)        │
 │   • Vertical Pad / Horizontal Pad / Keyboard modes     │
 │   • 2-finger gesture engine (scroll, pinch, R-click)   │
-│   • On-device BlueZ 5.49 auto-patch + SDP + PTY agent  │
+│   • Stock BlueZ 5.49 + SDP HID + PTY pairing agent     │
 │   • L2CAP HID Server (PSM 17 Control / 19 Interrupt)   │
 │        │                                       │       │
 │        ▼                                       ▼       │
-│ [ scripts/hid_ui.py ]                Bluetooth Classic │
+│  [ carthing_hid/ui/ ]                Bluetooth Classic │
 │ Wayland SHM + Cairo HUD               HID (Mouse/Kbd)  │
 └────────────────────────────────────────────────┼────────┘
                                                  ▼
@@ -82,7 +81,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
     └── carthing_hid/
         ├── __init__.py              # Package version (APP_VERSION)
         ├── constants.py             # Device nodes, evdev, Bluetooth & HID constants
-        ├── bluetooth.py             # BlueZ 5.49 auto-patcher, SDP, agent, L2CAP & reports
+        ├── bluetooth.py             # Stock BlueZ 5.49, SDP, agent, L2CAP & HID reports
         ├── keyboard.py              # QWERTY/123 layout, hitboxes & modifier state machine
         ├── touch.py                 # Single-finger & 2-finger gesture engine
         ├── controller.py            # Evdev loop, buttons, dial & mode coordinator
@@ -100,7 +99,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 1. Unplug the Car Thing.
 2. Hold down **Preset Buttons 1 & 4** (leftmost and rightmost top buttons) while plugging the USB-C cable into your PC. Hold for 3–5 seconds, then release (the screen stays black).
-3. Open [terbium.app](https://terbium.app) in Chrome/Edge, connect to `GX-CHIP` (on Windows, install the **WinUSB** driver via [Zadig](https://zadig.akeo.ie/) for `GX-CHIP` and for `superbird` when it enters fastboot), and flash the [**Thing Labs modded stock ADB image**](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP?tab=versions)**.
+3. Open [terbium.app](https://terbium.app) in Chrome/Edge, connect to `GX-CHIP` (on Windows, install the **WinUSB** driver via [Zadig](https://zadig.akeo.ie/) for `GX-CHIP` and for `superbird` when it enters fastboot), and flash the [**Thing Labs modded stock ADB image**](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP?tab=versions).
 4. Let the Car Thing reboot normally into Linux (do **not** hold buttons on reboot).
 
 ### 2. Install Standalone & Remove Stock Spotify (One Command)
@@ -111,12 +110,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 This script automatically:
 - Installs [scripts/run_hid.py](scripts/run_hid.py) and the [scripts/carthing_hid/](scripts/carthing_hid/) package persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
 - Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and splash assets) across **both** A/B rootfs slots and remounts `/` read-only.
-- Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD. On first boot, `run_hid.py` automatically patches stock BlueZ 5.49 into `/var/lib/carthing-hid/bluetoothd_patched`.
+- Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD using stock BlueZ 5.49.
 
 *(If you only want to strip stock Spotify on a freshly flashed Car Thing without installing the HID controller, push and run `scripts/remove_spotify.sh` via ADB.)*
 
 ### 3. Pair with Your Host (PC / Mac / Linux / Android)
-*tested in windows 10 and android 17*
+*Tested on Windows 10 and Android 17.*
 1. Open Bluetooth settings on your device and select **`Car Thing HID`**.
 2. Once paired, the HUD turns green (`BT Connected` + host name) and auto-reconnects on future boots.
 3. To switch hosts, tap **`Disconnect`** on the HUD — the current host is put on a 3-minute cooldown while Car Thing becomes immediately available for another device.
@@ -139,6 +138,15 @@ This script automatically:
 
 - **Hold-to-Drag Selection**: Hold `LCLK` (Preset 1) while swiping the trackpad to highlight text or drag windows; in Keyboard mode, latch `SHIFT` (double-tap) and turn the dial or tap arrows to select text.
 - **Smart 5th Side Button**: Automatically detects whether the connected host is a PC (`ESC`) or a phone (`Android Back` via Consumer `AC Back`) from its Bluetooth device class.
+
+---
+
+## TODO
+
+- [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
+- [ ] **User Configuration (`.yml`/`.json`):** Support a config file so users can customize button mappings, shortcuts, and sensitivity.
+- [ ] **Configurable Mode Selection:** Allow enabling/disabling individual modes (choose whether to cycle through all 3 modes or a subset).
+- [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
 
 ---
 
