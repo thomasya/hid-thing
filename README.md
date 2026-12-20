@@ -8,6 +8,8 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 
 **No companion app, host-side driver, or PC/ADB tether required after install!** Once flashed, plug it into any 5V USB power source and it boots straight into the native HID HUD and auto-reconnects to your paired devices.
 
+![Spotify Car Thing HID Controls & HUD Overview](docs/assets/carthing-overview.svg)
+
 ---
 
 ## Highlights
@@ -75,6 +77,8 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 │   ├── ci.yml                       # Auto-format & Python lint on push / PR
 │   └── release.yml                  # Version-stamped GitHub Release bundler
 ├── docs/
+│   ├── assets/
+│   │   └── carthing-overview.svg    # Rendered HUD & physical controls diagram
 │   ├── ARCHITECTURE.md              # Protocol, HID descriptors & coordinate math
 │   ├── CONFIGURATION.md             # Full config.json guide & supported key actions
 │   └── IMPLEMENTATION_STEPS.md      # Hardware setup & implementation checklist
@@ -174,7 +178,6 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 - [ ] **Web Installer & Configurator (GitHub Pages + WebUSB/WebADB):** Static `github.io` web app (no backend hosting needed) to install/update Car Thing HID, remove Spotify, and visually edit `config.json` directly from Chrome/Edge over WebUSB.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
 - [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
-- [ ] **Visual Diagram / Render in README:** Add a rendered image/diagram showing the screen and explaining all buttons and functions.
 
 ---
 

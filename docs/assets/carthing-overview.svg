@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 880" width="1120" height="880" font-family="'Segoe UI', 'DejaVu Sans', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22272E"/>
+      <stop offset="100%" stop-color="#14181D"/>
+    </linearGradient>
+    <radialGradient id="dialGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#363D47"/>
+      <stop offset="70%" stop-color="#1E232A"/>
+      <stop offset="100%" stop-color="#101317"/>
+    </radialGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1120" height="880" rx="16" fill="#0B0F14"/>
+
+  <!-- Title -->
+  <text x="560" y="34" fill="#F0F6FC" font-size="20" font-weight="700" text-anchor="middle">Spotify Car Thing Bluetooth HID — Controls &amp; HUD Overview</text>
+  <text x="560" y="54" fill="#8B949E" font-size="12.5" text-anchor="middle">Unified 800×480 Wayland + Cairo HUD • Trackpad Mode (Top) &amp; Horizontal Keyboard Mode (Bottom)</text>
+
+  <!-- ======================================================================== -->
+  <!-- TOP CAR THING: TRACKPAD MODE (Vertical & Horizontal)                     -->
+  <!-- ======================================================================== -->
+  <g transform="translate(0, 0)">
+    <text x="112" y="84" fill="#7EE787" font-size="13" font-weight="700">1. Trackpad Mode (Vertical &amp; Horizontal)</text>
+
+    <!-- Top Callouts -->
+    <text x="200" y="102" fill="#79C0FF" font-size="11" font-weight="700" text-anchor="middle">P1: LCLK (Hold)</text>
+    <line x1="200" y1="108" x2="200" y2="124" stroke="#2F81F7" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="335" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P2: RCLK</text>
+    <line x1="335" y1="108" x2="335" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="470" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P3: VOL-</text>
+    <line x1="470" y1="108" x2="470" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="605" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P4: VOL+</text>
+    <line x1="605" y1="108" x2="605" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="742" y="102" fill="#E3B341" font-size="11" font-weight="700" text-anchor="middle">5th: Esc / Android Back</text>
+    <line x1="742" y1="108" x2="718" y2="124" stroke="#E3B341" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <!-- Hardware Chassis -->
+    <g filter="url(#shadow)">
+      <rect x="166" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="301" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="436" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="571" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="698" y="123" width="38" height="9" rx="3" fill="#3B3322" stroke="#E3B341" stroke-width="1"/>
+      <rect x="112" y="130" width="760" height="330" rx="26" fill="url(#bodyGrad)" stroke="#30363D" stroke-width="2"/>
+    </g>
+
+    <!-- Screen (600x296) -->
+    <rect x="134" y="147" width="600" height="296" rx="10" fill="#0D1117" stroke="#2D3748" stroke-width="1.5"/>
+
+    <!-- Top Strip -->
+    <rect x="134" y="147" width="600" height="18" rx="4" fill="#161B22"/>
+    <line x1="134" y1="165" x2="734" y2="165" stroke="#2D3748" stroke-width="1.2"/>
+    <rect x="180" y="149" width="40" height="14" rx="3" fill="#2F81F7"/>
+    <text x="200" y="159.5" fill="#0D1117" font-size="9" font-weight="700" text-anchor="middle">LCLK</text>
+    <text x="335" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">RCLK</text>
+    <text x="470" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">VOL-</text>
+    <text x="605" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">VOL+</text>
+    <text x="712" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">ESC</text>
+
+    <!-- Right Strip -->
+    <rect x="674" y="165" width="60" height="250" fill="#161B22"/>
+    <line x1="674" y1="165" x2="674" y2="415" stroke="#2D3748" stroke-width="1.2"/>
+    <text x="698" y="246" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle" transform="rotate(90 698 246)">DIAL: SCROLL / MID</text>
+    <rect x="682" y="320" width="32" height="88" rx="4" fill="#1B2838" stroke="#2D3748" stroke-width="1"/>
+    <text x="698" y="364" fill="#F0F6FC" font-size="8.5" font-weight="700" text-anchor="middle" transform="rotate(90 698 364)">BACK: H-PAD</text>
+
+    <!-- Trackpad Center Canvas -->
+    <rect x="142" y="173" width="524" height="234" rx="10" fill="#11161E" stroke="#1DB954" stroke-width="1.8"/>
+    <g fill="#243042">
+      <circle cx="176" cy="200" r="1.5"/><circle cx="226" cy="200" r="1.5"/><circle cx="276" cy="200" r="1.5"/><circle cx="326" cy="200" r="1.5"/><circle cx="376" cy="200" r="1.5"/><circle cx="426" cy="200" r="1.5"/><circle cx="476" cy="200" r="1.5"/><circle cx="526" cy="200" r="1.5"/><circle cx="576" cy="200" r="1.5"/><circle cx="626" cy="200" r="1.5"/>
+      <circle cx="176" cy="248" r="1.5"/><circle cx="226" cy="248" r="1.5"/><circle cx="576" cy="248" r="1.5"/><circle cx="626" cy="248" r="1.5"/>
+      <circle cx="176" cy="296" r="1.5"/><circle cx="226" cy="296" r="1.5"/><circle cx="576" cy="296" r="1.5"/><circle cx="626" cy="296" r="1.5"/>
+      <circle cx="176" cy="344" r="1.5"/><circle cx="226" cy="344" r="1.5"/><circle cx="576" cy="344" r="1.5"/><circle cx="626" cy="344" r="1.5"/>
+      <circle cx="176" cy="384" r="1.5"/><circle cx="226" cy="384" r="1.5"/><circle cx="276" cy="384" r="1.5"/><circle cx="326" cy="384" r="1.5"/><circle cx="376" cy="384" r="1.5"/><circle cx="426" cy="384" r="1.5"/><circle cx="476" cy="384" r="1.5"/><circle cx="526" cy="384" r="1.5"/><circle cx="576" cy="384" r="1.5"/><circle cx="626" cy="384" r="1.5"/>
+    </g>
+    <text x="404" y="264" fill="#2D3748" font-size="21" font-weight="700" text-anchor="middle">Horizontal / Vertical Trackpad</text>
+    <text x="404" y="290" fill="#8B949E" font-size="12" text-anchor="middle">1-Finger: Move Cursor  •  Tap: Left Click</text>
+    <text x="404" y="312" fill="#8B949E" font-size="12" text-anchor="middle">2-Finger: Scroll  •  Tap: Right Click</text>
+    <text x="404" y="334" fill="#8B949E" font-size="11.5" text-anchor="middle">2-Finger Pinch: Zoom (Ctrl + Scroll)</text>
+    <circle cx="242" cy="332" r="13" fill="#1DB954" opacity="0.9"/>
+    <circle cx="242" cy="332" r="6.5" fill="#7EE787"/>
+
+    <!-- Shared Bottom Bar -->
+    <rect x="134" y="415" width="600" height="28" rx="4" fill="#161B22"/>
+    <line x1="134" y1="415" x2="734" y2="415" stroke="#2D3748" stroke-width="1.2"/>
+    <rect x="144" y="421" width="76" height="16" rx="4" fill="#1B2838" stroke="#2F81F7" stroke-width="1.2"/>
+    <text x="182" y="432.5" fill="#79C0FF" font-size="9" font-weight="700" text-anchor="middle">BT Devices</text>
+    <circle cx="234" cy="429" r="4" fill="#1DB954"/>
+    <text x="244" y="432.5" fill="#7EE787" font-size="10" font-weight="700">BT Connected  •  My-PC</text>
+    <text x="722" y="432.5" fill="#4A5568" font-size="9" text-anchor="end">v0.0.3</text>
+
+    <!-- Physical Dial & Back Button -->
+    <circle cx="798" cy="244" r="60" fill="url(#dialGrad)" stroke="#3D4654" stroke-width="3"/>
+    <circle cx="798" cy="244" r="46" fill="none" stroke="#2D3748" stroke-width="1.5" stroke-dasharray="4,4"/>
+    <circle cx="798" cy="244" r="22" fill="#181C22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="798" cy="380" r="23" fill="#1C2128" stroke="#3D4654" stroke-width="2"/>
+    <path d="M792 380 L804 380 M797 375 L792 380 L797 385" fill="none" stroke="#8B949E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Right Callouts -->
+    <line x1="860" y1="244" x2="904" y2="244" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <text x="912" y="236" fill="#39C5CF" font-size="12" font-weight="700">Rotary Dial</text>
+    <text x="912" y="253" fill="#C9D1D9" font-size="11">Turn: Scroll Wheel</text>
+    <text x="912" y="269" fill="#8B949E" font-size="11">Press: Middle Click</text>
+
+    <line x1="823" y1="380" x2="904" y2="380" stroke="#1DB954" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <text x="912" y="372" fill="#7EE787" font-size="12" font-weight="700">Back Button</text>
+    <text x="912" y="389" fill="#C9D1D9" font-size="11">Cycle enabled modes</text>
+    <text x="912" y="405" fill="#8B949E" font-size="11">(or tap BACK pill)</text>
+  </g>
+
+  <!-- ======================================================================== -->
+  <!-- BOTTOM CAR THING: HORIZONTAL KEYBOARD MODE                               -->
+  <!-- ======================================================================== -->
+  <g transform="translate(0, 405)">
+    <text x="112" y="84" fill="#79C0FF" font-size="13" font-weight="700">2. Horizontal Keyboard Mode</text>
+
+    <!-- Top Callouts -->
+    <text x="200" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P1: Copy / Undo</text>
+    <line x1="200" y1="108" x2="200" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="335" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P2: Paste / Redo</text>
+    <line x1="335" y1="108" x2="335" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="470" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P3: VOL-</text>
+    <line x1="470" y1="108" x2="470" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="605" y="102" fill="#39C5CF" font-size="11" font-weight="700" text-anchor="middle">P4: VOL+</text>
+    <line x1="605" y1="108" x2="605" y2="124" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <text x="742" y="102" fill="#E3B341" font-size="11" font-weight="700" text-anchor="middle">5th: Esc / Android Back</text>
+    <line x1="742" y1="108" x2="718" y2="124" stroke="#E3B341" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+    <!-- Hardware Chassis -->
+    <g filter="url(#shadow)">
+      <rect x="166" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="301" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="436" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="571" y="123" width="68" height="9" rx="3" fill="#2D3748" stroke="#4A5568" stroke-width="1"/>
+      <rect x="698" y="123" width="38" height="9" rx="3" fill="#3B3322" stroke="#E3B341" stroke-width="1"/>
+      <rect x="112" y="130" width="760" height="330" rx="26" fill="url(#bodyGrad)" stroke="#30363D" stroke-width="2"/>
+    </g>
+
+    <!-- Screen (600x296) -->
+    <rect x="134" y="147" width="600" height="296" rx="10" fill="#0D1117" stroke="#2D3748" stroke-width="1.5"/>
+
+    <!-- Top Strip -->
+    <rect x="134" y="147" width="600" height="18" rx="4" fill="#161B22"/>
+    <line x1="134" y1="165" x2="734" y2="165" stroke="#2D3748" stroke-width="1.2"/>
+    <text x="200" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">COPY</text>
+    <text x="335" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">PASTE</text>
+    <text x="470" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">VOL-</text>
+    <text x="605" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">VOL+</text>
+    <text x="712" y="159.5" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle">ESC</text>
+
+    <!-- Right Strip -->
+    <rect x="674" y="165" width="60" height="250" fill="#161B22"/>
+    <line x1="674" y1="165" x2="674" y2="415" stroke="#2D3748" stroke-width="1.2"/>
+    <text x="698" y="246" fill="#8B949E" font-size="9" font-weight="700" text-anchor="middle" transform="rotate(90 698 246)">DIAL: ←/→ • ENTER</text>
+    <rect x="682" y="320" width="32" height="88" rx="4" fill="#1B2838" stroke="#2D3748" stroke-width="1"/>
+    <text x="698" y="364" fill="#F0F6FC" font-size="8.5" font-weight="700" text-anchor="middle" transform="rotate(90 698 364)">BACK: V-PAD</text>
+
+    <!-- Keyboard Keycaps (x=140..668, y=170..410) -->
+    <g fill="#1C2330" stroke="#2D3748" stroke-width="1.2">
+      <!-- Row 1 (y=170, h=55) -->
+      <rect x="140" y="170" width="43" height="55" rx="5"/><rect x="186" y="170" width="43" height="55" rx="5"/><rect x="232" y="170" width="43" height="55" rx="5"/><rect x="278" y="170" width="43" height="55" rx="5"/><rect x="324" y="170" width="43" height="55" rx="5"/><rect x="370" y="170" width="43" height="55" rx="5"/><rect x="416" y="170" width="43" height="55" rx="5"/><rect x="462" y="170" width="43" height="55" rx="5"/><rect x="508" y="170" width="43" height="55" rx="5"/><rect x="554" y="170" width="43" height="55" rx="5"/><rect x="600" y="170" width="66" height="55" rx="5"/>
+      <!-- Row 2 (y=230, h=55) -->
+      <rect x="150" y="230" width="44" height="55" rx="5"/><rect x="197" y="230" width="44" height="55" rx="5"/><rect x="244" y="230" width="44" height="55" rx="5"/><rect x="291" y="230" width="44" height="55" rx="5"/><rect x="338" y="230" width="44" height="55" rx="5"/><rect x="385" y="230" width="44" height="55" rx="5"/><rect x="432" y="230" width="44" height="55" rx="5"/><rect x="479" y="230" width="44" height="55" rx="5"/><rect x="526" y="230" width="44" height="55" rx="5"/><rect x="573" y="230" width="93" height="55" rx="5"/>
+      <!-- Row 3 (y=290, h=55) -->
+      <rect x="140" y="290" width="64" height="55" rx="5" fill="#2F81F7" stroke="#79C0FF"/><rect x="207" y="290" width="43" height="55" rx="5"/><rect x="253" y="290" width="43" height="55" rx="5"/><rect x="299" y="290" width="43" height="55" rx="5"/><rect x="345" y="290" width="43" height="55" rx="5"/><rect x="391" y="290" width="43" height="55" rx="5"/><rect x="437" y="290" width="43" height="55" rx="5"/><rect x="483" y="290" width="43" height="55" rx="5"/><rect x="529" y="290" width="43" height="55" rx="5"/><rect x="575" y="290" width="43" height="55" rx="5"/><rect x="621" y="290" width="45" height="55" rx="5"/>
+      <!-- Row 4 (y=350, h=55) -->
+      <rect x="140" y="350" width="44" height="55" rx="5"/><rect x="187" y="350" width="38" height="55" rx="5"/><rect x="228" y="350" width="34" height="55" rx="5"/><rect x="265" y="350" width="166" height="55" rx="5"/><rect x="434" y="350" width="34" height="55" rx="5"/><rect x="471" y="350" width="38" height="55" rx="5"/>
+      <!-- Inverted-T Arrows -->
+      <rect x="568" y="350" width="47" height="26" rx="4"/><rect x="518" y="379" width="47" height="26" rx="4"/><rect x="568" y="379" width="47" height="26" rx="4"/><rect x="618" y="379" width="48" height="26" rx="4"/>
+    </g>
+
+    <!-- Key Labels -->
+    <g fill="#F0F6FC" font-size="12.5" font-weight="700" text-anchor="middle">
+      <text x="161" y="202">Q</text><text x="207" y="202">W</text><text x="253" y="202">E</text><text x="299" y="202">R</text><text x="345" y="202">T</text><text x="391" y="202">Y</text><text x="437" y="202">U</text><text x="483" y="202">I</text><text x="529" y="202">O</text><text x="575" y="202">P</text><text x="633" y="202" font-size="11">DEL</text>
+      <text x="172" y="262">A</text><text x="219" y="262">S</text><text x="266" y="262">D</text><text x="313" y="262">F</text><text x="360" y="262">G</text><text x="407" y="262">H</text><text x="454" y="262">J</text><text x="501" y="262">K</text><text x="548" y="262">L</text><text x="619" y="262" font-size="11">ENTER</text>
+      <text x="172" y="322" font-size="10.5">SHIFT</text><text x="228" y="322">Z</text><text x="274" y="322">X</text><text x="320" y="322">C</text><text x="366" y="322">V</text><text x="412" y="322">B</text><text x="458" y="322">N</text><text x="504" y="322">M</text><text x="550" y="322">,</text><text x="596" y="322">.</text><text x="643" y="322">?</text>
+      <text x="162" y="382" font-size="10">123</text><text x="206" y="382" font-size="10">Ctrl</text><text x="245" y="382" font-size="10">Alt</text><text x="348" y="382" font-size="11">Space</text><text x="451" y="382" font-size="10">Win</text><text x="490" y="382" font-size="10">Tab</text>
+      <text x="591" y="367" font-size="11">↑</text><text x="541" y="396" font-size="11">←</text><text x="591" y="396" font-size="11">↓</text><text x="642" y="396" font-size="11">→</text>
+    </g>
+
+    <!-- Shared Bottom Bar -->
+    <rect x="134" y="415" width="600" height="28" rx="4" fill="#161B22"/>
+    <line x1="134" y1="415" x2="734" y2="415" stroke="#2D3748" stroke-width="1.2"/>
+    <rect x="144" y="421" width="76" height="16" rx="4" fill="#1B2838" stroke="#2F81F7" stroke-width="1.2"/>
+    <text x="182" y="432.5" fill="#79C0FF" font-size="9" font-weight="700" text-anchor="middle">BT Devices</text>
+    <circle cx="234" cy="429" r="4" fill="#1DB954"/>
+    <text x="244" y="432.5" fill="#7EE787" font-size="10" font-weight="700">BT Connected  •  My-PC</text>
+    <text x="722" y="432.5" fill="#4A5568" font-size="9" text-anchor="end">v0.0.3</text>
+
+    <!-- Physical Dial & Back Button -->
+    <circle cx="798" cy="244" r="60" fill="url(#dialGrad)" stroke="#3D4654" stroke-width="3"/>
+    <circle cx="798" cy="244" r="46" fill="none" stroke="#2D3748" stroke-width="1.5" stroke-dasharray="4,4"/>
+    <circle cx="798" cy="244" r="22" fill="#181C22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="798" cy="380" r="23" fill="#1C2128" stroke="#3D4654" stroke-width="2"/>
+    <path d="M792 380 L804 380 M797 375 L792 380 L797 385" fill="none" stroke="#8B949E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Right Callouts -->
+    <line x1="860" y1="244" x2="904" y2="244" stroke="#39C5CF" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <text x="912" y="236" fill="#39C5CF" font-size="12" font-weight="700">Rotary Dial</text>
+    <text x="912" y="253" fill="#C9D1D9" font-size="11">Turn: ← / → Arrows</text>
+    <text x="912" y="269" fill="#8B949E" font-size="11">Press: Enter</text>
+
+    <line x1="823" y1="380" x2="904" y2="380" stroke="#1DB954" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <text x="912" y="372" fill="#7EE787" font-size="12" font-weight="700">Back Button</text>
+    <text x="912" y="389" fill="#C9D1D9" font-size="11">Return to Trackpad</text>
+    <text x="912" y="405" fill="#8B949E" font-size="11">(Double-tap SHIFT latches)</text>
+  </g>
+</svg>
