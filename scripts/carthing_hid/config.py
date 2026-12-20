@@ -71,16 +71,29 @@ from .constants import (
     MODE_VERTICAL_PAD,
 )
 
-# Additional Consumer Control usage IDs available for custom button mappings
+# Consumer Control usage IDs available for custom button mappings (Report ID 3, 0x0000..0x03FF)
 CONSUMER_ACTIONS = {
     "vol_up": CONSUMER_VOL_UP,
     "vol_down": CONSUMER_VOL_DOWN,
     "mute": 0x00E2,
     "play_pause": 0x00CD,
+    "stop": 0x00B7,
     "next_track": 0x00B5,
     "prev_track": 0x00B6,
-    "ac_back": CONSUMER_AC_BACK,
+    "fast_forward": 0x00B3,
+    "rewind": 0x00B4,
+    "brightness_up": 0x006F,
+    "brightness_down": 0x0070,
+    "ac_search": 0x0221,
     "ac_home": 0x0223,
+    "ac_back": CONSUMER_AC_BACK,
+    "ac_forward": 0x0225,
+    "ac_refresh": 0x0227,
+    "ac_bookmarks": 0x022A,
+    "email": 0x018A,
+    "calculator": 0x0192,
+    "browser": 0x0196,
+    "sleep": 0x0032,
 }
 
 MOUSE_BUTTON_BITS = {
@@ -108,12 +121,24 @@ MODE_SHORT_LABEL = {
 MODIFIER_MAP = {
     "ctrl": MOD_LEFT_CTRL,
     "control": MOD_LEFT_CTRL,
+    "lctrl": MOD_LEFT_CTRL,
     "shift": MOD_LEFT_SHIFT,
+    "lshift": MOD_LEFT_SHIFT,
     "alt": MOD_LEFT_ALT,
+    "lalt": MOD_LEFT_ALT,
     "win": MOD_LEFT_GUI,
     "gui": MOD_LEFT_GUI,
     "meta": MOD_LEFT_GUI,
     "cmd": MOD_LEFT_GUI,
+    "lwin": MOD_LEFT_GUI,
+    "rctrl": 0x10,
+    "rshift": 0x20,
+    "ralt": 0x40,
+    "altgr": 0x40,
+    "rwin": 0x80,
+    "rgui": 0x80,
+    "rmeta": 0x80,
+    "rcmd": 0x80,
 }
 
 KEY_NAME_MAP = {
@@ -158,22 +183,35 @@ KEY_NAME_MAP = {
     "esc": HID_KEY_ESC,
     "escape": HID_KEY_ESC,
     "backspace": HID_KEY_BACKSPACE,
+    "bs": HID_KEY_BACKSPACE,
     "del": HID_KEY_BACKSPACE,
     "tab": HID_KEY_TAB,
     "space": HID_KEY_SPACE,
     "minus": HID_KEY_MINUS,
+    "-": HID_KEY_MINUS,
     "equal": HID_KEY_EQUAL,
+    "=": HID_KEY_EQUAL,
     "leftbrace": HID_KEY_LEFTBRACE,
+    "[": HID_KEY_LEFTBRACE,
     "rightbrace": HID_KEY_RIGHTBRACE,
+    "]": HID_KEY_RIGHTBRACE,
+    "backslash": 0x31,
+    "\\": 0x31,
     "semicolon": HID_KEY_SEMICOLON,
+    ";": HID_KEY_SEMICOLON,
     "apostrophe": HID_KEY_APOSTROPHE,
+    "'": HID_KEY_APOSTROPHE,
+    "grave": 0x35,
+    "tilde": 0x35,
+    "`": 0x35,
     "comma": HID_KEY_COMMA,
+    ",": HID_KEY_COMMA,
     "dot": HID_KEY_DOT,
+    "period": HID_KEY_DOT,
+    ".": HID_KEY_DOT,
     "slash": HID_KEY_SLASH,
-    "right": HID_KEY_RIGHT,
-    "left": HID_KEY_LEFT,
-    "down": HID_KEY_DOWN,
-    "up": HID_KEY_UP,
+    "/": HID_KEY_SLASH,
+    "capslock": 0x39,
     "f1": 0x3A,
     "f2": 0x3B,
     "f3": 0x3C,
@@ -186,11 +224,54 @@ KEY_NAME_MAP = {
     "f10": 0x43,
     "f11": 0x44,
     "f12": 0x45,
-    "delete": 0x4C,
+    "printscreen": 0x46,
+    "prtsc": 0x46,
+    "scrolllock": 0x47,
+    "pause": 0x48,
+    "insert": 0x49,
+    "ins": 0x49,
     "home": 0x4A,
-    "end": 0x4D,
     "pageup": 0x4B,
+    "pgup": 0x4B,
+    "delete": 0x4C,
+    "end": 0x4D,
     "pagedown": 0x4E,
+    "pgdn": 0x4E,
+    "right": HID_KEY_RIGHT,
+    "left": HID_KEY_LEFT,
+    "down": HID_KEY_DOWN,
+    "up": HID_KEY_UP,
+    "numlock": 0x53,
+    "kp_divide": 0x54,
+    "kp_multiply": 0x55,
+    "kp_minus": 0x56,
+    "kp_plus": 0x57,
+    "kp_enter": 0x58,
+    "kp1": 0x59,
+    "kp2": 0x5A,
+    "kp3": 0x5B,
+    "kp4": 0x5C,
+    "kp5": 0x5D,
+    "kp6": 0x5E,
+    "kp7": 0x5F,
+    "kp8": 0x60,
+    "kp9": 0x61,
+    "kp0": 0x62,
+    "kp_dot": 0x63,
+    "menu": 0x65,
+    "apps": 0x65,
+    "f13": 0x68,
+    "f14": 0x69,
+    "f15": 0x6A,
+    "f16": 0x6B,
+    "f17": 0x6C,
+    "f18": 0x6D,
+    "f19": 0x6E,
+    "f20": 0x6F,
+    "f21": 0x70,
+    "f22": 0x71,
+    "f23": 0x72,
+    "f24": 0x73,
 }
 
 DEFAULT_CONFIG = {
@@ -261,8 +342,25 @@ def resolve_enabled_modes(raw_modes):
     return modes or [MODE_VERTICAL_PAD, MODE_HORIZONTAL_PAD, MODE_KEYBOARD]
 
 
+def parse_consumer_action(action_str):
+    """Resolve a named consumer action or raw 'consumer:0xNNNN' usage ID (0x0000..0x03FF)."""
+    if not isinstance(action_str, str):
+        return None
+    s = action_str.strip().lower()
+    if s in CONSUMER_ACTIONS:
+        return CONSUMER_ACTIONS[s]
+    if s.startswith("consumer:"):
+        try:
+            val = int(s.split(":", 1)[1].strip(), 0)
+            if 0 <= val <= 0x03FF:
+                return val
+        except ValueError:
+            return None
+    return None
+
+
 def parse_key_combo(action_str):
-    """Parse a key combo like 'ctrl+shift+t' or 'esc' into (modifiers, hid_keycode)."""
+    """Parse a key combo like 'ctrl+shift+t', 'f13', or 'ctrl+key:0x68' into (modifiers, hid_keycode)."""
     if not isinstance(action_str, str):
         return None
     parts = [p.strip().lower() for p in action_str.split("+") if p.strip()]
@@ -275,6 +373,15 @@ def parse_key_combo(action_str):
             mods |= MODIFIER_MAP[p]
         elif p in KEY_NAME_MAP:
             keycode = KEY_NAME_MAP[p]
+        elif p.startswith("key:"):
+            try:
+                val = int(p.split(":", 1)[1].strip(), 0)
+                if 0 <= val <= 0xE7:
+                    keycode = val
+                else:
+                    return None
+            except ValueError:
+                return None
         else:
             return None
     if keycode == 0 and mods == 0:

@@ -75,6 +75,7 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 │   └── release.yml                  # Version-stamped GitHub Release bundler
 ├── docs/
 │   ├── ARCHITECTURE.md              # Protocol, HID descriptors & coordinate math
+│   ├── CONFIGURATION.md             # Full config.json guide & supported key actions
 │   └── IMPLEMENTATION_STEPS.md      # Hardware setup & implementation checklist
 └── scripts/
     ├── run_hid.py                   # Entrypoint for CarThingHID
@@ -157,7 +158,7 @@ This script automatically:
 Edit [config.json](config.json) (deployed to `/var/lib/carthing-hid/config.json`) to customize:
 - **`modes`**: Enable or disable each mode with `true` / `false` (`"vertical_touchpad"`, `"horizontal_touchpad"`, `"keyboard"`). The first enabled mode is the startup mode, and the Back button cycles through enabled modes in order.
 - **`touchpad`**: Adjust `sensitivity_x`, `sensitivity_y`, `deadzone_px`, `reverse_dial_scroll`, `pinch_step_px`, and `scroll_step_px`.
-- **`buttons`**: Remap `preset1`–`preset4`, `side`, and `dial_press` separately for `trackpad` and `keyboard` modes (including `shift_label`/`shift_action`). Supported actions include `mouse_left`, `mouse_right`, `mouse_middle`, `smart_esc_back`, `vol_up`, `vol_down`, `mute`, `play_pause`, `next_track`, `prev_track`, `ac_back`, `ac_home`, key combos like `ctrl+c` / `alt+tab` / `win+d` / `f1`–`f12`, or `none`.
+- **`buttons`**: Remap `preset1`–`preset4`, `side`, and `dial_press` separately for `trackpad` and `keyboard` modes (including `shift_label`/`shift_action`). Supports mouse buttons, media/consumer keys, `f1`–`f24`, key chords (`ctrl+shift+t`, `win+shift+s`), and raw `key:0xNN` / `consumer:0xNNNN` codes — see **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** for the full list and examples.
 - **`device_name`**: Customize the Bluetooth display name (default `"Car Thing HID"`).
 
 After editing `config.json` on your PC, push it and restart the service:
@@ -177,5 +178,6 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 ---
 
 ## Documentation
+- **[Configuration Guide](docs/CONFIGURATION.md)**: Full `config.json` reference, supported keys/actions, and examples.
 - **[Architecture Specification](docs/ARCHITECTURE.md)**: Protocol details, HID descriptors, and coordinate transforms.
 - **[Implementation Guide](docs/IMPLEMENTATION_STEPS.md)**: Hardware bring-up checklist and notes.

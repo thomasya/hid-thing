@@ -8,7 +8,7 @@ import sys
 import time
 
 from .bluetooth import BluetoothHIDServer
-from .config import CONSUMER_ACTIONS, MOUSE_BUTTON_BITS, load_config, parse_key_combo
+from .config import MOUSE_BUTTON_BITS, load_config, parse_consumer_action, parse_key_combo
 from .constants import (
     BTN_0,
     CONSUMER_AC_BACK,
@@ -279,17 +279,19 @@ class CarThingHID:
             else:
                 print(f"[*] [Button {btn_id}] -> ESC (PC)")
                 self.bt.send_keyboard(0, HID_KEY_ESC)
-        elif action in CONSUMER_ACTIONS:
-            print(f"[*] [Button {btn_id}] -> Consumer {action}")
-            self.bt.send_consumer(CONSUMER_ACTIONS[action])
         else:
-            combo = parse_key_combo(action)
-            if combo:
-                mods, keycode = combo
-                print(f"[*] [Button {btn_id}] -> Key {action} (mods=0x{mods:02x}, code=0x{keycode:02x})")
-                self.bt.send_keyboard(mods, keycode)
+            consumer_usage = parse_consumer_action(action)
+            if consumer_usage is not None:
+                print(f"[*] [Button {btn_id}] -> Consumer {action} (0x{consumer_usage:04x})")
+                self.bt.send_consumer(consumer_usage)
             else:
-                print(f"[!] [Button {btn_id}] Unknown configured action: {action!r}")
+                combo = parse_key_combo(action)
+                if combo:
+                    mods, keycode = combo
+                    print(f"[*] [Button {btn_id}] -> Key {action} (mods=0x{mods:02x}, code=0x{keycode:02x})")
+                    self.bt.send_keyboard(mods, keycode)
+                else:
+                    print(f"[!] [Button {btn_id}] Unknown configured action: {action!r}")
 
         if used_shift:
             self.kbd.consume_oneshot_shift()
