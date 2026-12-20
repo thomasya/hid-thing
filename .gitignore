@@ -8,4 +8,5 @@ coverage/
 !.env.example
 __pycache__/
 *.pyc
+.ruff_cache/
 *.code-workspace

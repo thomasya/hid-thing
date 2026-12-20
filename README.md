@@ -143,6 +143,7 @@ This script automatically:
 
 ## TODO
 
+- [ ] **Bluetooth Device Selection Page:** Add a dedicated on-screen Bluetooth picker to view paired hosts, switch/connect to a specific device, disconnect, or forget devices.
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
 - [ ] **User Configuration (`.yml`/`.json`):** Support a config file so users can customize button mappings, shortcuts, and sensitivity.
 - [ ] **Configurable Mode Selection:** Allow enabling/disabling individual modes (choose whether to cycle through all 3 modes or a subset).
