@@ -30,7 +30,9 @@ def build_deskthing_zip(repo_root=None, out_dir=None, version=None):
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("manifest.json", json.dumps(manifest, indent=2) + "\n")
         zf.write(dt_dir / "icon.svg", "icon.svg")
+        zf.write(dt_dir / "icon.svg", f"icons/{manifest['id']}.svg")
         zf.write(dt_dir / "server" / "index.js", "server/index.js")
+        zf.write(dt_dir / "server" / "package.json", "server/package.json")
 
         for client_file in sorted((dt_dir / "client").rglob("*")):
             if client_file.is_file():

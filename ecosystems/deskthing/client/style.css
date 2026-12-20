@@ -346,8 +346,11 @@ body {
   padding: 12px 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
   overflow-y: auto;
+}
+
+.bt-list > * + * {
+  margin-top: 10px;
 }
 
 .bt-empty {
@@ -379,7 +382,10 @@ body {
   padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 14px;
+}
+
+.bt-card > * + * {
+  margin-left: 14px;
 }
 
 .bt-card.connected {
@@ -432,7 +438,10 @@ body {
 
 .bt-card-actions {
   display: flex;
-  gap: 10px;
+}
+
+.bt-card-actions > * + * {
+  margin-left: 10px;
 }
 
 .card-btn {
@@ -474,7 +483,10 @@ body {
   padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
+}
+
+.bottom-bar > * + * {
+  margin-left: 12px;
 }
 
 .pill-btn {
@@ -507,9 +519,12 @@ body {
 .bt-status {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.bt-status > * + * {
+  margin-left: 8px;
 }
 
 .status-dot {
@@ -539,7 +554,10 @@ body {
 
 .bt-actions {
   display: flex;
-  gap: 8px;
+}
+
+.bt-actions > * + * {
+  margin-left: 8px;
 }
 
 .version-tag {

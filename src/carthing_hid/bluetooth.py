@@ -181,6 +181,15 @@ class BluetoothHIDServer:
 
         bt_conf = "/tmp/bt_hid_main.conf"
         print(f"[2/5] Starting stock BlueZ daemon ({BLUETOOTHD_BIN})...", flush=True)
+        try:
+            subprocess.run(
+                ["supervisorctl", "stop", "bluetoothd"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=2,
+            )
+        except Exception:
+            pass
         subprocess.run(
             ["killall", "-9", "bluetoothd", "bluetoothd_patched", "bluetoothctl"],
             stdout=subprocess.DEVNULL,
@@ -316,14 +325,17 @@ class BluetoothHIDServer:
             master, slave = pty.openpty()
             self.agent_master = master
             self.agent_proc = subprocess.Popen(
-                ["bluetoothctl"], stdin=slave, stdout=slave, stderr=slave, close_fds=True
+                ["bluetoothctl", "--agent", "NoInputNoOutput"],
+                stdin=slave,
+                stdout=slave,
+                stderr=slave,
+                close_fds=True,
             )
             os.close(slave)
-            time.sleep(0.5)
-            os.write(master, b"agent off\nagent NoInputNoOutput\ndefault-agent\npairable on\n")
 
             def _agent_pump():
                 buf = ""
+                default_requested = False
                 while self.running:
                     try:
                         r, _, _ = select.select([master], [], [], 0.5)
@@ -332,8 +344,11 @@ class BluetoothHIDServer:
                             if not chunk:
                                 break
                             buf += chunk.decode("utf-8", "ignore")
+                            if not default_requested and "Agent registered" in buf:
+                                default_requested = True
+                                os.write(master, b"default-agent\r\npairable on\r\n")
                             if "(yes/no)" in buf or "Authorize service" in buf or "Confirm passkey" in buf:
-                                os.write(master, b"yes\n")
+                                os.write(master, b"yes\r\n")
                                 print("[+] Pairing agent auto-accepted request.", flush=True)
                                 buf = ""
                             if len(buf) > 4096:
@@ -342,7 +357,7 @@ class BluetoothHIDServer:
                         break
 
             threading.Thread(target=_agent_pump, daemon=True).start()
-            print("      • BlueZ NoInputNoOutput pairing agent registered.", flush=True)
+            print("      • BlueZ NoInputNoOutput pairing agent started.", flush=True)
         except Exception as e:
             print(f"      [!] Pairing agent notice: {e}", flush=True)
 

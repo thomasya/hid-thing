@@ -61,7 +61,7 @@
   function renderTopBar() {
     const isKbd = state.mode === MODE_KEYBOARD;
     const cfg = (state.button_cfg && state.button_cfg[isKbd ? "keyboard" : "trackpad"]) || {};
-    const shift = Boolean(state.kbd_state?.shift);
+    const shift = Boolean(state.kbd_state && state.kbd_state.shift);
     const labels = isKbd
       ? [
           btnLabel(cfg, "preset1", shift ? "UNDO" : "COPY", shift),
@@ -332,7 +332,7 @@
     }
     try {
       ws = new WebSocket(wsUrl);
-    } catch {
+    } catch (err) {
       reconnectTimer = setTimeout(connectWebSocket, 1500);
       return;
     }
@@ -349,10 +349,10 @@
           if (Array.isArray(msg.kbd_keys) && msg.kbd_keys.length) {
             kbdLayout = msg.kbd_keys;
           }
-          state = { ...state, ...msg };
+          state = Object.assign({}, state, msg);
           render();
         }
-      } catch {
+      } catch (err) {
         // ignore malformed frames
       }
     });
@@ -365,7 +365,7 @@
     ws.addEventListener("error", () => {
       try {
         ws.close();
-      } catch {
+      } catch (err) {
         // ignore
       }
     });
