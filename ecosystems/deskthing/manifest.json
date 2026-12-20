@@ -2,7 +2,7 @@
   "id": "carthing-hid",
   "name": "carthing-hid",
   "label": "Car Thing HID",
-  "version": "0.0.7",
+  "version": ".0.0.7",
   "description": "Bluetooth Classic HID Trackpad, Mouse, and QWERTY Keyboard running natively on the Spotify Car Thing.",
   "author": "thomasya",
   "homepage": "https://github.com/thomasya/hid-thing",
@@ -16,7 +16,11 @@
   "isAudioSource": false,
   "isScreenSaver": false,
   "tags": [],
-  "platforms": ["windows", "linux", "macos"],
+  "platforms": [
+    "windows",
+    "linux",
+    "macos"
+  ],
   "requiredVersions": {
     "server": ">=0.11.0",
     "client": ">=0.11.0"
