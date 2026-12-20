@@ -1,15 +1,16 @@
 #!/bin/sh
-# Remove stock Spotify services & UI from BOTH A/B system slots on a Thing Labs Car Thing
-# Keeps: ADB (usbgadget), Weston (Wayland), backlight, earlyoom, and supervisor.d drop-ins.
+# Disable stock Spotify & Chromium services across BOTH A/B system slots on a Thing Labs Car Thing.
+# Keeps: ADB (usbgadget), Weston (Wayland), backlight, earlyoom, supervisor.d drop-ins,
+# and leaves /usr/bin/chromium-browser on disk so you can switch back to DeskThing without reflashing.
 # Safely remounts active rootfs rw, patches active + inactive A/B slot, syncs, and remounts ro.
 
 set -e
 
 patch_root() {
     R="$1"
-    echo " -> Patching rootfs at: $R"
+    echo " -> Patching rootfs at: ${R:-/}"
     if [ ! -f "$R/etc/supervisord.conf" ]; then
-        echo "    [!] Skipping $R (no /etc/supervisord.conf)"
+        echo "    [!] Skipping ${R:-/} (no /etc/supervisord.conf)"
         return
     fi
 
@@ -70,13 +71,24 @@ EOF
         sed -i 's|^background-color=.*|background-color=0xff0d1117|' "$R/etc/aml-weston.ini"
     fi
 
-    rm -rf "$R/usr/share/qt-superbird-app" "$R/usr/bin/qt-superbird-app" "$R/usr/bin/chromium-browser" "$R/var/cache/chrome_storage" "$R/etc/qt-superbird-app"
     mkdir -p "$R/etc/supervisor.d"
 }
 
-echo "=== Removing Spotify services & UI from BOTH A/B slots ==="
+find_inactive_slot() {
+    if grep -q "root=/dev/mmcblk0p14" /proc/cmdline; then
+        for dev in /dev/system_b /dev/mmcblk0p15; do
+            [ -b "$dev" ] && echo "$dev" && return
+        done
+    elif grep -q "root=/dev/mmcblk0p15" /proc/cmdline; then
+        for dev in /dev/system_a /dev/mmcblk0p14; do
+            [ -b "$dev" ] && echo "$dev" && return
+        done
+    fi
+}
 
-# 1. Stop running Spotify processes
+echo "=== Disabling stock Spotify & Chromium services on BOTH A/B slots ==="
+
+# 1. Stop running Spotify / Chromium processes
 supervisorctl stop superbird chromium swupdate bluetoothd 2>/dev/null || true
 killall -9 qt-superbird-app superbird chrome swupdate 2>/dev/null || true
 
@@ -86,15 +98,9 @@ patch_root ""
 sync
 mount -o remount,ro /
 
-# 3. Also patch inactive A/B system slot so U-Boot slot flips never restore Spotify
-OTHER_DEV=""
-if grep -q "root=/dev/mmcblk0p14" /proc/cmdline; then
-    OTHER_DEV="/dev/mmcblk0p15"
-elif grep -q "root=/dev/mmcblk0p15" /proc/cmdline; then
-    OTHER_DEV="/dev/mmcblk0p14"
-fi
-
-if [ -n "$OTHER_DEV" ] && [ -b "$OTHER_DEV" ]; then
+# 3. Also patch inactive A/B system slot so U-Boot slot flips stay consistent
+OTHER_DEV="$(find_inactive_slot)"
+if [ -n "$OTHER_DEV" ]; then
     mkdir -p /tmp/other_root
     if mount -t ext4 "$OTHER_DEV" /tmp/other_root 2>/dev/null; then
         patch_root "/tmp/other_root"
@@ -104,4 +110,4 @@ if [ -n "$OTHER_DEV" ] && [ -b "$OTHER_DEV" ]; then
     rmdir /tmp/other_root 2>/dev/null || true
 fi
 
-echo "=== Spotify removed cleanly from both A/B slots! ==="
+echo "=== Stock Spotify disabled cleanly on both A/B slots (Chromium kept on disk for DeskThing switching)! ==="

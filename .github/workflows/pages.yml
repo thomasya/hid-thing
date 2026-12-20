@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p _site/payload/scripts
           cp -r web/* _site/
-          cp scripts/run_hid.py scripts/remove_spotify.sh _site/payload/scripts/
+          cp scripts/run_hid.py scripts/remove_spotify.sh scripts/restore_deskthing.sh _site/payload/scripts/
           cp -r src/carthing_hid _site/payload/scripts/
           cp config.json _site/payload/config.json
           find _site -name "__pycache__" -type d -exec rm -rf {} +

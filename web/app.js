@@ -342,7 +342,14 @@ function updateDeviceButtons() {
   $("btnConnect").classList.toggle("hidden", connected);
   $("btnDisconnect").classList.toggle("hidden", !connected);
 
-  for (const id of ["btnInstall", "btnPushConfig", "btnLoadDeviceConfig", "btnRemoveSpotify", "btnReboot"]) {
+  for (const id of [
+    "btnInstall",
+    "btnPushConfig",
+    "btnLoadDeviceConfig",
+    "btnRemoveSpotify",
+    "btnRestoreDeskThing",
+    "btnReboot",
+  ]) {
     $(id).disabled = !connected || busy;
   }
 }
@@ -553,6 +560,38 @@ async function removeSpotifyOnly() {
   }
 }
 
+async function restoreDeskThing() {
+  if (!adb || busy) return;
+  busy = true;
+  updateDeviceButtons();
+  setProgress(25);
+  try {
+    log("Fetching restore_deskthing.sh...");
+    const resp = await fetch("./payload/scripts/restore_deskthing.sh", { cache: "no-store" });
+    if (!resp.ok) throw new Error("Could not fetch payload/scripts/restore_deskthing.sh");
+    const text = (await resp.text()).replace(/\r\n/g, "\n");
+    await pushFile("/tmp/restore_deskthing.sh", text, 0o755);
+    setProgress(65);
+    log("Disabling Standalone autostart & restoring Chromium on both A/B slots...");
+    const out = await runShell(
+      "chmod +x /tmp/restore_deskthing.sh && /tmp/restore_deskthing.sh; RC=$?; rm -f /tmp/restore_deskthing.sh; echo EXIT_CODE=$RC"
+    );
+    log(out.trim());
+    setProgress(100);
+    if (out.includes("EXIT_CODE=0")) {
+      log("DeskThing Chromium mode restored! Click 'Reboot Device', then configure/open DeskThing.");
+    } else if (out.includes("EXIT_CODE=2")) {
+      log("[!] Chromium binary is missing from flash — re-flash the Thing Labs ADB image via terbium.app (Step 1) once.");
+    }
+  } catch (err) {
+    log(`[!] Restore DeskThing failed: ${err.message || err}`);
+  } finally {
+    busy = false;
+    setTimeout(() => setProgress(null), 600);
+    updateDeviceButtons();
+  }
+}
+
 async function rebootDevice() {
   if (!adb || busy) return;
   try {
@@ -709,6 +748,7 @@ function initUI() {
   $("btnPushConfig").addEventListener("click", pushConfigOnly);
   $("btnLoadDeviceConfig").addEventListener("click", () => loadConfigFromDevice(false));
   $("btnRemoveSpotify").addEventListener("click", removeSpotifyOnly);
+  $("btnRestoreDeskThing").addEventListener("click", restoreDeskThing);
   $("btnReboot").addEventListener("click", rebootDevice);
   $("btnClearLog").addEventListener("click", () => {
     $("logOutput").textContent = "";

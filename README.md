@@ -106,7 +106,10 @@ Transform your discontinued **Spotify Car Thing (Superbird)** into a standalone,
 ├── scripts/
 │   ├── run_hid.py                   # Entrypoint for CarThingHID
 │   ├── install_standalone.ps1       # One-command Windows standalone installer (A/B slots)
-│   └── remove_spotify.sh            # Standalone script to strip stock Spotify services
+│   ├── remove_spotify.sh            # Disables stock Spotify/Chromium services (keeps Chromium on disk)
+│   └── restore_deskthing.sh         # Switches Standalone back to DeskThing-ready Chromium mode
+├── ecosystems/
+│   └── deskthing/                   # DeskThing app package (HTML5 client HUD + thin ADB bootstrapper)
 └── tests/                           # Unit & regression test suite
 ```
 
@@ -140,10 +143,27 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1
 ```
 This script automatically:
 - Installs [scripts/run_hid.py](scripts/run_hid.py), the [src/carthing_hid/](src/carthing_hid/) package, and [config.json](config.json) persistently in `/var/lib/carthing-hid/` (on the shared RW `/dev/settings` partition).
-- Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to remove stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`, and splash assets) across **both** A/B rootfs slots and remounts `/` read-only.
+- Runs [scripts/remove_spotify.sh](scripts/remove_spotify.sh) to disable stock Spotify (`qt-superbird-app`, `chromium`, `swupdate`) in `/etc/supervisord.conf` across **both** A/B rootfs slots (leaving `/usr/bin/chromium-browser` on disk so you can switch back to DeskThing anytime without reflashing) and remounts `/` read-only.
 - Installs `/etc/supervisor.d/carthing-hid.conf` on both A/B slots and reboots straight into the HID HUD using stock BlueZ 5.49.
 
-*(If you only want to strip stock Spotify on a freshly flashed Car Thing without installing the HID controller, push and run `scripts/remove_spotify.sh` via ADB.)*
+*(If you only want to disable stock Spotify on a freshly flashed Car Thing without installing the HID controller, push and run `scripts/remove_spotify.sh` via ADB.)*
+
+### Switching Between Standalone HID & DeskThing
+
+| Check | Standalone Mode | DeskThing Mode |
+|---|---|---|
+| **Car Thing screen** | Boots directly into the native Wayland Car Thing HID HUD | Boots into DeskThing's Chromium UI, where you open **Car Thing HID** as an app |
+| **`adb shell "supervisorctl status"`** | `carthing-hid RUNNING` (no `chromium`) | `chromium RUNNING` (no `carthing-hid`) |
+
+- **Standalone → DeskThing:**
+  1. Either click **Switch to DeskThing (Restore Chromium)** in the [Web Installer](https://thomasya.github.io/hid-thing/), or run via ADB:
+     ```powershell
+     adb push .\scripts\restore_deskthing.sh /tmp/restore_deskthing.sh ; adb shell "chmod +x /tmp/restore_deskthing.sh && /tmp/restore_deskthing.sh && sync && reboot"
+     ```
+  2. *(One-time note for older installs `<= v0.0.5`:)* Older versions of `remove_spotify.sh` deleted `/usr/bin/chromium-browser` from flash. If `restore_deskthing.sh` reports `/usr/bin/chromium-browser/chrome` is missing, re-flash the **Thing Labs modded stock ADB image** once via [terbium.app](https://terbium.app) (Step 1 above) to restore Chromium. Newer installs keep Chromium on disk so switching needs no reflash.
+  3. Open **DeskThing Desktop**, push/configure the DeskThing client onto the Car Thing, and upload `hid-thing-deskthing-<version>.zip` (from Releases or built via `python .\ecosystems\deskthing\build_zip.py`). See [ecosystems/deskthing/README.md](ecosystems/deskthing/README.md) for details.
+- **DeskThing → Standalone:**
+  - Close DeskThing Desktop, then click **Install / Update Standalone HID** in the [Web Installer](https://thomasya.github.io/hid-thing/) or run `powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1`.
 
 ### 3. Pair with Your Host (PC / Mac / Linux / Android)
 *Tested on Windows 10 and Android 17.*

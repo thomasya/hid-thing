@@ -72,8 +72,12 @@
           <span class="btn-sub">Reads current /var/lib/carthing-hid/config.json into the editor</span>
         </button>
         <button class="btn btn-danger-outline" id="btnRemoveSpotify" disabled>
-          Remove Stock Spotify Only
-          <span class="btn-sub">Runs remove_spotify.sh across both A/B rootfs slots</span>
+          Disable Stock Spotify Only
+          <span class="btn-sub">Runs remove_spotify.sh across both A/B slots (keeps Chromium for DeskThing)</span>
+        </button>
+        <button class="btn btn-secondary" id="btnRestoreDeskThing" disabled>
+          Switch to DeskThing (Restore Chromium)
+          <span class="btn-sub">Disables Standalone autostart &amp; restores Chromium on both A/B slots</span>
         </button>
       </div>
 
@@ -195,6 +199,23 @@
         <pre class="json-preview" id="jsonPreview"></pre>
       </details>
     </section>
+
+    <!-- Step 4: Switching Between Standalone HID & DeskThing -->
+    <section class="card">
+      <details class="setup-details">
+        <summary class="setup-summary">
+          <div>
+            <h2>4. Switching Between Standalone HID &amp; DeskThing</h2>
+            <p class="muted">How to switch cleanly between Standalone Wayland mode and the DeskThing app — and check which one is active.</p>
+          </div>
+        </summary>
+        <ol class="step-list">
+          <li><strong>Standalone &rarr; DeskThing:</strong> Connect your Car Thing above and click <strong>Switch to DeskThing (Restore Chromium)</strong> (or push &amp; run <code>scripts/restore_deskthing.sh</code> via ADB), then reboot. In DeskThing Desktop, push/configure the DeskThing Client and upload <code>hid-thing-deskthing-&lt;version&gt;.zip</code> from Releases.<br /><span class="muted"><em>Note:</em> If your Car Thing was previously installed with Standalone <code>v0.0.5</code> or earlier, <code>/usr/bin/chromium-browser</code> was deleted from flash — re-flash the Thing Labs modded stock ADB image once via Step 1 (<a href="https://terbium.app" target="_blank" rel="noopener">terbium.app</a>) to restore Chromium. Newer installs keep Chromium on disk so switching needs no reflash.</span></li>
+          <li><strong>DeskThing &rarr; Standalone:</strong> Stop DeskThing Desktop, connect your Car Thing above, and click <strong>Install / Update Standalone HID</strong> (or run <code>scripts/install_standalone.ps1</code>).</li>
+          <li><strong>Check Active Mode:</strong> Run <code>adb shell "supervisorctl status"</code> — <code>carthing-hid RUNNING</code> (no <code>chromium</code>) means <strong>Standalone</strong>; <code>chromium RUNNING</code> (no <code>carthing-hid</code>) means <strong>DeskThing</strong>.</li>
+        </ol>
+      </details>
+    </section>
   </main>
 
   <footer class="footer">
@@ -202,6 +223,6 @@
     <a href="https://github.com/thomasya/hid-thing" target="_blank" rel="noopener">GitHub Repository</a>
   </footer>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
