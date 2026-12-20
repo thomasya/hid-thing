@@ -113,6 +113,7 @@ class IPCBridge(UIAdapter):
             },
             "bt_devices": [],
         }
+        self._kbd_keys = []
 
     def start(self):
         try:
@@ -148,12 +149,14 @@ class IPCBridge(UIAdapter):
             print(f"      [!] IPC bridge start failed: {e}", flush=True)
             return False
 
-    def snapshot_state(self):
+    def snapshot_state(self, include_layout=False):
         with self.state_lock:
             snap = dict(self.state)
             snap["kbd_state"] = dict(self.state["kbd_state"])
             snap["bt_devices"] = list(self.state["bt_devices"])
             snap["enabled_modes"] = list(self.state["enabled_modes"])
+            if include_layout and self._kbd_keys:
+                snap["kbd_keys"] = list(self._kbd_keys)
             return snap
 
     def update_state(
@@ -177,9 +180,11 @@ class IPCBridge(UIAdapter):
         kbd_state=None,
         bt_devices=None,
     ):
-        del kbd_keys  # Layout geometry is static; clients only need kbd_state
         changed = False
         with self.state_lock:
+            if kbd_keys is not None:
+                self._kbd_keys = list(kbd_keys)
+                changed = True
             if active is not None and active != self.state["active"]:
                 self.state["active"] = bool(active)
                 changed = True
@@ -366,7 +371,7 @@ class IPCBridge(UIAdapter):
                 return
             with self.clients_lock:
                 self.clients.add(client)
-            client.send_json(self.snapshot_state())
+            client.send_json(self.snapshot_state(include_layout=True))
 
             reader = self._read_ws_messages(client) if is_websocket else self._read_line_messages(client)
             for raw_msg in reader:

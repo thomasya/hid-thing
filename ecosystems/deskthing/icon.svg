@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="24" fill="#0D1117"/>
+  <rect x="12" y="24" width="104" height="80" rx="14" fill="#161B22" stroke="#1DB954" stroke-width="4"/>
+  <!-- Trackpad dot -->
+  <circle cx="46" cy="64" r="14" fill="#1DB954"/>
+  <circle cx="46" cy="64" r="7" fill="#7EE787"/>
+  <!-- Dial glyph -->
+  <circle cx="92" cy="54" r="15" fill="#1C2330" stroke="#39C5CF" stroke-width="3"/>
+  <circle cx="92" cy="54" r="5" fill="#39C5CF"/>
+  <!-- Back button glyph -->
+  <circle cx="92" cy="84" r="8" fill="#1B2838" stroke="#2F81F7" stroke-width="2.5"/>
+</svg>

@@ -190,7 +190,7 @@ adb push .\config.json /var/lib/carthing-hid/config.json ; adb shell "sync && su
 ## TODO
 
 - [ ] **Improve Android UX:** Add Android-friendly shortcuts such as Home and left/right swipe navigation gestures.
-- [ ] **Car Thing Ecosystem Packaging:** Package as an app that can run under other Car Thing ecosystems (e.g. DeskThing / Nocturne).
+- [ ] **Car Thing Ecosystem Packaging:** DeskThing app ([ecosystems/deskthing/](ecosystems/deskthing/)) implemented; llizardOS Salamander plugin planned next (see [plan.md](plan.md)).
 - [ ] Architecture to support more keyboard language and layout
 
 ---

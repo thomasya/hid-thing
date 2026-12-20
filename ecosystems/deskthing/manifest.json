@@ -1,0 +1,15 @@
+{
+  "id": "carthing-hid",
+  "name": "carthing-hid",
+  "label": "Car Thing HID",
+  "version": "0.0.5",
+  "description": "Bluetooth Classic HID Trackpad, Mouse, and QWERTY Keyboard running natively on the Spotify Car Thing.",
+  "author": "thomasya",
+  "repository": "https://github.com/thomasya/hid-thing",
+  "main": "server/index.js",
+  "client": "client/index.html",
+  "icon": "icon.svg",
+  "isLocalApp": true,
+  "platforms": ["CarThing", "Web"],
+  "requires": []
+}

@@ -100,11 +100,11 @@ jobs:
       - name: Lint, syntax-check, and run unit tests
         run: |
           python -m pip install --upgrade ruff
-          ruff check src/ scripts/ tests/
-          python -m compileall -q src/ scripts/ tests/
+          ruff check src/ scripts/ tests/ ecosystems/
+          python -m compileall -q src/ scripts/ tests/ ecosystems/
           python -m unittest discover -s tests -v
 
-      - name: Package release archive
+      - name: Package release archives (Standalone + DeskThing)
         shell: bash
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
@@ -115,6 +115,7 @@ jobs:
           find "${STAGE}" -name "__pycache__" -type d -exec rm -rf {} +
           cp README.md config.json "${STAGE}/"
           (cd dist && zip -r "hid-thing-${VERSION}.zip" "hid-thing-${VERSION}")
+          python ecosystems/deskthing/build_zip.py "${VERSION}"
 
       - name: Publish GitHub Release
         env:
@@ -122,11 +123,12 @@ jobs:
         shell: bash
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
-          ASSET="dist/hid-thing-${VERSION}.zip"
+          ASSET_STANDALONE="dist/hid-thing-${VERSION}.zip"
+          ASSET_DESKTHING="dist/hid-thing-deskthing-${VERSION}.zip"
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release upload "$VERSION" "$ASSET" --clobber
+            gh release upload "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" --clobber
           else
-            gh release create "$VERSION" "$ASSET" \
+            gh release create "$VERSION" "$ASSET_STANDALONE" "$ASSET_DESKTHING" \
               --title "Car Thing HID ${VERSION}" \
               --generate-notes
           fi

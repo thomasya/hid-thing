@@ -120,10 +120,10 @@ Newline-delimited JSON over Unix domain socket (`/tmp/carthing-hid.sock`) or loc
 - [x] Add regression test suite (`tests/`) and verify zero regression on Standalone (`--standalone` defaults to `--ui wayland`).
 
 ### Phase 2 — DeskThing App (`ecosystems/deskthing/`)
-- [ ] Create `public/manifest.json` and `server/index.js` (~25-line ADB bootstrapper that deploys `/var/lib/carthing-hid/`, starts `run_hid.py --ui ws-ipc --port 8766`, and sends `resume`/`pause` on app focus/blur).
-- [ ] Build `client/` HTML5/Canvas HUD (Trackpad, Keyboard, and BT Devices views) matching `views.py` & `web/style.css`, connected directly to `ws://127.0.0.1:8766` on the Car Thing.
-- [ ] Map DeskThing app settings to `update_config` so users can edit buttons, modes, and sensitivity inside DeskThing.
-- [ ] Add build step in `.github/workflows/release.yml` to attach `hid-thing-deskthing-<version>.zip` to GitHub Releases.
+- [x] Create `manifest.json`, `icon.svg`, and `server/index.js` (minimal ADB bootstrapper that deploys `/var/lib/carthing-hid/`, starts `run_hid.py --standalone --ui ws-ipc --port 8766`, and forwards port `8766` for web preview).
+- [x] Build `client/` HTML5 HUD (Trackpad, Keyboard, and BT Devices views) matching `views.py`, connected directly to `ws://127.0.0.1:8766` on the Car Thing with automatic `resume`/`pause` on visibility change.
+- [x] Map DeskThing app settings (`device_name`, `sensitivity`) to `/var/lib/carthing-hid/config.json`.
+- [x] Add `build_zip.py`, automated package tests (`tests/test_deskthing_package.py`), and release step in `.github/workflows/release.yml` to attach `hid-thing-deskthing-<version>.zip` to GitHub Releases.
 
 ### Phase 3 — llizardOS Salamander Plugin (`ecosystems/llizardos/`)
 - [ ] Verify BlueZ `ControllerMode = dual` coexistence with llizardOS's `Mercury` BLE daemon (`--keep-bluez`).

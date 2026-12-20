@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Car Thing HID — DeskThing Client</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="hud">
+    <!-- Unified Top Hardware Button Strip (y=0..24) -->
+    <header id="topBar" class="top-bar">
+      <button class="bezel-btn" data-btn-id="1" id="btnP1">LCLK</button>
+      <button class="bezel-btn" data-btn-id="2" id="btnP2">RCLK</button>
+      <button class="bezel-btn" data-btn-id="3" id="btnP3">VOL-</button>
+      <button class="bezel-btn" data-btn-id="4" id="btnP4">VOL+</button>
+      <button class="bezel-btn bezel-esc" data-btn-id="5" id="btnP5">ESC</button>
+    </header>
+
+    <!-- Main Center Stage + Right Dial/Back Strip (y=24..440) -->
+    <div id="mainRow" class="main-row">
+      <!-- Trackpad View (Vertical & Horizontal) -->
+      <section id="trackpadView" class="stage-view">
+        <div id="trackpadCanvas" class="trackpad-pad">
+          <div id="trackpadWatermark" class="watermark">
+            <div class="wm-title" id="wmTitle">Vertical Trackpad</div>
+            <div class="wm-sub" id="wmLine1">1-Finger: Move • Tap Click</div>
+            <div class="wm-sub" id="wmLine2">2-Finger: Scroll • Tap Right-Click</div>
+            <div class="wm-sub wm-small" id="wmLine3">2-Finger Pinch: Zoom</div>
+          </div>
+          <div id="touchDot1" class="touch-dot hidden"></div>
+          <div id="touchDot2" class="touch-dot touch-dot-2 hidden"></div>
+        </div>
+      </section>
+
+      <!-- Keyboard View -->
+      <section id="keyboardView" class="stage-view hidden">
+        <div id="kbdGrid" class="kbd-stage"></div>
+      </section>
+
+      <!-- Unified Right Strip (x=720..800, Dial & Clickable Back Pill) -->
+      <aside id="rightBar" class="right-bar">
+        <div id="dialIndicator" class="dial-pill">
+          <span id="dialLabel" class="rot90">DIAL: SCROLL / MID</span>
+        </div>
+        <button id="backPill" class="back-pill" type="button">
+          <span id="backLabel" class="rot90">BACK: H-PAD</span>
+        </button>
+      </aside>
+    </div>
+
+    <!-- Bluetooth Device Selection Page (replaces top + mainRow when active) -->
+    <section id="btMenuView" class="bt-menu hidden">
+      <div class="bt-header">
+        <span class="bt-title">Bluetooth Devices</span>
+        <span id="btHeaderNote" class="bt-note">Discoverable as Car Thing HID</span>
+      </div>
+      <div id="btDeviceList" class="bt-list"></div>
+    </section>
+
+    <!-- Shared Bottom Bar (y=440..480) across ALL views -->
+    <footer class="bottom-bar">
+      <button id="btnBtDevices" class="pill-btn pill-bt" type="button">BT Devices</button>
+      <div class="bt-status">
+        <span id="btDot" class="status-dot"></span>
+        <span id="btStatusText" class="status-text">Connecting to HID daemon…</span>
+      </div>
+      <div id="btFooterActions" class="bt-actions hidden">
+        <button id="btnBtRefresh" class="pill-btn pill-neutral" type="button">Refresh</button>
+        <button id="btnBtDone" class="pill-btn pill-bt" type="button">Done</button>
+      </div>
+      <span id="appVersion" class="version-tag">v0.0.5</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
