@@ -96,9 +96,9 @@ class TestTouchEngine(unittest.TestCase):
             self._lift_all(engine)
         self.assertEqual(ctrl.bt.mouse_events, [(0x01, 0, 0, 0), (0x00, 0, 0, 0)])
 
-        # Tap on bottom-left "BT Devices" button (px=60, py=460 -> raw_y=60, raw_x=19)
+        # Tap on bottom-right "BT Devices" button (px=662, py=460 -> raw_y=662, raw_x=19)
         ctrl.bt.mouse_events.clear()
-        self._send_single_finger(engine, 19, 60)
+        self._send_single_finger(engine, 19, 662)
         self._lift_all(engine)
         self.assertEqual(ctrl.bt_menu_opened, 1)
         self.assertEqual(ctrl.bt.mouse_events, [])

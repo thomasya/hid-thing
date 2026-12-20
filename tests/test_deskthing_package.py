@@ -171,6 +171,22 @@ class TestDeskThingPackage(unittest.TestCase):
             self.assertIn("started", seen)
             self.assertIn("stopped", seen)
 
+    def test_ignore_back_btn_prevents_deskthing_conflict(self):
+        from carthing_hid.constants import EV_KEY, KEY_ESC_BTN, MODE_VERTICAL_PAD
+        from carthing_hid.controller import CarThingHID
+
+        app = CarThingHID(base_dir=str(REPO_ROOT), ui_mode="headless", enable_evdev=False, ignore_back_btn=True)
+        self.assertEqual(app.mode, MODE_VERTICAL_PAD)
+        # Physical Back press must be ignored when --ignore-back-btn is active (owned by DeskThing)
+        app._handle_button_event(EV_KEY, KEY_ESC_BTN, 1)
+        self.assertEqual(app.mode, MODE_VERTICAL_PAD)
+        # On-screen MODE pill (toggle_mode IPC command) still cycles modes cleanly
+        app.handle_ipc_command({"cmd": "toggle_mode"})
+        self.assertNotEqual(app.mode, MODE_VERTICAL_PAD)
+
+        srv_js = (DT_DIR / "server" / "index.js").read_text(encoding="utf-8")
+        self.assertIn("--ignore-back-btn", srv_js)
+
 
 if __name__ == "__main__":
     unittest.main()

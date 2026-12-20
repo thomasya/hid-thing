@@ -124,7 +124,7 @@ Newline-delimited JSON over Unix domain socket (`/tmp/carthing-hid.sock`) or loc
 - [x] Build `client/` HTML5 HUD (Trackpad, Keyboard, and BT Devices views) matching `views.py`, connected directly to `ws://127.0.0.1:8766` on the Car Thing with automatic `resume`/`pause` on visibility change.
 - [x] Map DeskThing app settings (`device_name`, `sensitivity`) to `/var/lib/carthing-hid/config.json`.
 - [x] Add `build_zip.py`, automated package tests (`tests/test_deskthing_package.py`), and release step in `.github/workflows/release.yml` to attach `hid-thing-deskthing-<version>.zip` to GitHub Releases.
-- [ ] *(Known issues — deferred)* Resolve `BT Devices` UI overlap with DeskThing's button and physical Back button conflict with DeskThing.
+- [x] Resolve `BT Devices` UI overlap with DeskThing's bottom-left button (moved to bottom-right across Standalone & DeskThing) and physical Back button conflict (`--ignore-back-btn` lets DeskThing own physical Back while the on-screen `MODE` pill cycles HID modes).
 
 ### Phase 3 — llizardOS Salamander Plugin (`ecosystems/llizardos/`)
 - [ ] Verify BlueZ `ControllerMode = dual` coexistence with llizardOS's `Mercury` BLE daemon (`--keep-bluez`).

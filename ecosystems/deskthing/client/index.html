@@ -58,18 +58,18 @@
       <div id="btDeviceList" class="bt-list"></div>
     </section>
 
-    <!-- Shared Bottom Bar (y=440..480) across ALL views -->
+    <!-- Shared Bottom Bar (y=440..480) across ALL views (aligned with Standalone views.py) -->
     <footer class="bottom-bar">
-      <button id="btnBtDevices" class="pill-btn pill-bt" type="button">BT Devices</button>
       <div class="bt-status">
         <span id="btDot" class="status-dot"></span>
-        <span id="btStatusText" class="status-text">Connecting to HID daemon…</span>
+        <span id="btStatusText" class="status-text">Connecting to Car Thing HID daemon…</span>
       </div>
       <div id="btFooterActions" class="bt-actions hidden">
         <button id="btnBtRefresh" class="pill-btn pill-neutral" type="button">Refresh</button>
         <button id="btnBtDone" class="pill-btn pill-bt" type="button">Done</button>
       </div>
-      <span id="appVersion" class="version-tag">v0.0.5</span>
+      <button id="btnBtDevices" class="pill-btn pill-bt" type="button">BT Devices</button>
+      <span id="appVersion" class="version-tag">v0.0.6</span>
     </footer>
   </div>
 

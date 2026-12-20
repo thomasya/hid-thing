@@ -321,8 +321,8 @@ class TouchEngine:
             if self.last_x is not None and self.last_y is not None:
                 px = self.last_y
                 py = 479 - self.last_x
-                # Bottom-left "BT Devices" button
-                if 8 <= px <= 120 and 440 <= py <= 479:
+                # Bottom-right "BT Devices" button (x=610..714, clear of DeskThing's bottom-left overlay)
+                if 606 <= px <= 720 and 440 <= py <= 479:
                     self.active = False
                     self.last_x = None
                     self.last_y = None

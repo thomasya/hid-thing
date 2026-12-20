@@ -82,10 +82,12 @@ class CarThingHID:
         ipc_sock="/tmp/carthing-hid.sock",
         enable_evdev=True,
         keep_bluez=False,
+        ignore_back_btn=False,
         standalone=None,
     ):
         self.running = True
         self.paused = False
+        self.ignore_back_btn = bool(ignore_back_btn)
         self.held_mouse_buttons = 0
         self.fd_map = {}
         self.ui = None
@@ -275,12 +277,12 @@ class CarThingHID:
         self.ui_update(mode=self.mode, bt_devices=self.bt_devices, action=action)
 
     def handle_bt_menu_tap(self, px, py):
-        # Bottom-bar BT Devices toggle / Done / Refresh buttons (y = 440..480)
+        # Bottom-bar Done (x=610..714) and Refresh (x=506..600) buttons (y = 440..480)
         if 440 <= py <= 479:
-            if 8 <= px <= 120 or 614 <= px <= 718:
+            if 606 <= px <= 720:
                 self.close_bt_menu()
                 return
-            if 510 <= px <= 612:
+            if 502 <= px <= 604:
                 self.refresh_bt_menu(action="Device list refreshed")
                 return
 
@@ -313,6 +315,8 @@ class CarThingHID:
                     device_name=dev_name,
                     enabled_modes=self.enabled_modes,
                     button_cfg=btn_cfg,
+                    evdev_enabled=self.enable_evdev,
+                    ignore_back_btn=self.ignore_back_btn,
                     on_command=self.handle_ipc_command,
                 )
             elif self.ui_mode == "headless":
@@ -479,7 +483,7 @@ class CarThingHID:
             return
 
         if code in (KEY_ESC_BTN, KEY_BACK, KEY_BACKSPACE):
-            if val == 1:
+            if val == 1 and not self.ignore_back_btn:
                 self.toggle_mode()
             return
 

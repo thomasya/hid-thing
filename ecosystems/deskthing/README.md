@@ -25,6 +25,7 @@ Outputs `dist/hid-thing-deskthing-<version>.zip`, ready to load in **DeskThingSe
    python -m http.server 8767 --directory .\ecosystems\deskthing\client
    ```
 
-## Known Issues
-- **BT Devices UI overlaps DeskThing button:** The bottom `BT Devices` UI button conflicts/overlaps with DeskThing's on-screen controls.
-- **Back button conflict:** Pressing the physical Back button triggers both Car Thing HID mode switching and DeskThing's own Back/app-tray action.
+## Controls in DeskThing
+- **Physical Back button:** Owned by DeskThing (opens/closes DeskThing's Apps List cleanly without conflicting with HID mode switching).
+- **On-screen `MODE` pill (right strip):** Tap to cycle Vertical Trackpad → Horizontal Trackpad → Keyboard (or close `BT Devices`).
+- **On-screen `BT Devices` pill (bottom-right):** Positioned on the right side of the bottom bar, aligned with Standalone and clear of DeskThing's bottom-left overlay button.

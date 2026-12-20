@@ -21,6 +21,8 @@
   let state = {
     version: "v0.0.6",
     active: true,
+    evdev_enabled: true,
+    ignore_back_btn: true,
     mode: MODE_VERTICAL,
     enabled_modes: [MODE_VERTICAL, MODE_HORIZONTAL, MODE_KEYBOARD],
     button_cfg: {},
@@ -99,7 +101,8 @@
     const backPill = $("backPill");
     if (nextLbl) {
       backPill.classList.remove("hidden");
-      $("backLabel").textContent = `BACK: ${nextLbl}`;
+      const prefix = state.ignore_back_btn ? "MODE" : "BACK";
+      $("backLabel").textContent = `${prefix}: ${nextLbl}`;
       backPill.classList.toggle("active", activeBtn === 7);
     } else {
       backPill.classList.add("hidden");
@@ -192,12 +195,14 @@
 
         btn.addEventListener("pointerdown", (ev) => {
           ev.preventDefault();
+          if (state.evdev_enabled && ev.pointerType === "touch") return;
           const px = x + Math.floor(w / 2);
           const py = y + Math.floor(h / 2);
           sendCmd({ cmd: "input_touch", raw_x: 479 - py, raw_y: px, down: true, slot: 0 });
         });
         btn.addEventListener("pointerup", (ev) => {
           ev.preventDefault();
+          if (state.evdev_enabled && ev.pointerType === "touch") return;
           sendCmd({ cmd: "input_touch", down: false, slot: 0 });
         });
         grid.appendChild(btn);
@@ -272,7 +277,8 @@
       connBtn.type = "button";
       connBtn.className = `card-btn ${dev.connected ? "card-btn-disconnect" : "card-btn-connect"}`;
       connBtn.textContent = dev.connected ? "Disconnect" : "Connect";
-      connBtn.addEventListener("click", () => {
+      connBtn.addEventListener("pointerup", (ev) => {
+        if (state.evdev_enabled && ev.pointerType === "touch") return;
         if (dev.connected) sendCmd({ cmd: "bt_disconnect" });
         else sendCmd({ cmd: "bt_connect", mac: dev.mac });
       });
@@ -281,7 +287,10 @@
       forgetBtn.type = "button";
       forgetBtn.className = "card-btn card-btn-forget";
       forgetBtn.textContent = "Forget";
-      forgetBtn.addEventListener("click", () => sendCmd({ cmd: "bt_forget", mac: dev.mac }));
+      forgetBtn.addEventListener("pointerup", (ev) => {
+        if (state.evdev_enabled && ev.pointerType === "touch") return;
+        sendCmd({ cmd: "bt_forget", mac: dev.mac });
+      });
 
       actions.append(connBtn, forgetBtn);
       card.append(badge, info, actions);
@@ -297,6 +306,7 @@
     $("mainRow").classList.toggle("hidden", isBtMenu);
     $("btMenuView").classList.toggle("hidden", !isBtMenu);
     $("btFooterActions").classList.toggle("hidden", !isBtMenu);
+    $("btnBtDevices").classList.toggle("hidden", isBtMenu);
     $("btnBtDevices").classList.toggle("active", isBtMenu);
 
     if (isBtMenu) {
@@ -385,13 +395,22 @@
       });
     });
 
-    $("backPill").addEventListener("click", () => sendCmd({ cmd: "toggle_mode" }));
-    $("btnBtDevices").addEventListener("click", () => {
+    // Use pointerup (checking pointerType) so on-device touches handled natively by evdev
+    // never double-fire alongside DOM clicks, while PC browser preview mouse clicks work normally.
+    const onDesktopTap = (el, fn) => {
+      el.addEventListener("pointerup", (ev) => {
+        if (state.evdev_enabled && ev.pointerType === "touch") return;
+        fn();
+      });
+    };
+
+    onDesktopTap($("backPill"), () => sendCmd({ cmd: "toggle_mode" }));
+    onDesktopTap($("btnBtDevices"), () => {
       if (state.mode === MODE_BT_MENU) sendCmd({ cmd: "toggle_mode" });
       else sendCmd({ cmd: "set_mode", mode: MODE_BT_MENU });
     });
-    $("btnBtRefresh").addEventListener("click", () => sendCmd({ cmd: "bt_list" }));
-    $("btnBtDone").addEventListener("click", () => sendCmd({ cmd: "toggle_mode" }));
+    onDesktopTap($("btnBtRefresh"), () => sendCmd({ cmd: "bt_list" }));
+    onDesktopTap($("btnBtDone"), () => sendCmd({ cmd: "toggle_mode" }));
 
     // Trackpad pointer forwarding (for browser preview / --no-evdev hosts)
     const pad = $("trackpadCanvas");
@@ -409,6 +428,7 @@
 
     pad.addEventListener("pointerdown", (ev) => {
       ev.preventDefault();
+      if (state.evdev_enabled && ev.pointerType === "touch") return;
       pad.setPointerCapture(ev.pointerId);
       const slot = activePointers.size === 0 ? 0 : 1;
       activePointers.set(ev.pointerId, slot);

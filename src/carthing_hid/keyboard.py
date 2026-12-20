@@ -202,7 +202,7 @@ def build_keyboard_layout():
     )
     keys.append(
         {
-            "rect": (12, 448, 102, 24),
+            "rect": (610, 448, 104, 24),
             "label": "BT Devices",
             "sym": "BT Devices",
             "action": "open_bt_menu",

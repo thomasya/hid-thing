@@ -172,9 +172,6 @@ This script automatically:
   3. Open **DeskThing Desktop**, push/configure the DeskThing client onto the Car Thing, and upload `hid-thing-deskthing-<version>.zip` (from Releases or built via `python .\ecosystems\deskthing\build_zip.py`). See [ecosystems/deskthing/README.md](ecosystems/deskthing/README.md) for details.
 - **DeskThing → Standalone:**
   - Close DeskThing Desktop, then click **Install / Update Standalone HID** in the [Web Installer](https://thomasya.github.io/hid-thing/) or run `powershell -ExecutionPolicy Bypass -File .\scripts\install_standalone.ps1`.
-- **Known Issues (DeskThing):**
-  - The `BT Devices` UI conflicts/overlaps with DeskThing's on-screen button.
-  - The physical **Back** button conflicts with DeskThing's own Back/app-tray action.
 
 ### 3. Pair with Your Host (PC / Mac / Linux / Android)
 *Tested on Windows 10 and Android 17.*

@@ -99,12 +99,13 @@ export function deployAndStartDaemon(log = console.log) {
 
   // Start on-device ws-ipc HID daemon if not already running
   // Note: /var/log is on the read-only rootfs, so log to writable /tmp/ and sleep 1s so adbd lets nohup detach cleanly.
+  // --ignore-back-btn lets DeskThing own the physical Back button (apps list) while the on-screen MODE pill switches HID modes.
   const running = runAdb(["shell", `ps | grep '[r]un_hid.py.*ws-ipc' || true`]);
   if (!running) {
-    log(`[carthing-hid] Starting on-device Bluetooth HID daemon (--ui ws-ipc --port ${WS_PORT})...`);
+    log(`[carthing-hid] Starting on-device Bluetooth HID daemon (--ui ws-ipc --ignore-back-btn --port ${WS_PORT})...`);
     runAdb([
       "shell",
-      `sh -c 'nohup /usr/bin/python3 -u ${REMOTE_DIR}/run_hid.py --standalone --ui ws-ipc --port ${WS_PORT} >/tmp/carthing-hid-ws.log 2>&1 </dev/null & sleep 1'`,
+      `sh -c 'nohup /usr/bin/python3 -u ${REMOTE_DIR}/run_hid.py --standalone --ui ws-ipc --ignore-back-btn --port ${WS_PORT} >/tmp/carthing-hid-ws.log 2>&1 </dev/null & sleep 1'`,
     ]);
   } else {
     log("[carthing-hid] On-device Bluetooth HID daemon already running.");

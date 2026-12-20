@@ -55,19 +55,16 @@ def _draw_bottom_bar(
     bt_active=False,
     show_bt_actions=False,
 ):
-    """Shared bottom bar (y=440..480) used identically across Trackpad, Keyboard, and BT Menu."""
+    """Shared bottom bar (y=440..480) used identically across Trackpad, Keyboard, and BT Menu.
+    Status sits on the left; interactive BT Devices / Refresh / Done pills sit on the right
+    (x=506..714) so they stay clear of DeskThing's bottom-left overlay button and the dial bezel.
+    """
     w = 800
     canvas.fill_rect(0, 440, w, 40, COL_PANEL)
     canvas.fill_rect(0, 440, w, 2, COL_BORDER)
 
-    bt_bg, bt_border, bt_fg = (
-        (COL_BLUE, COL_BLUE_CORE, COL_TEXT) if (bt_pressed or bt_active) else (COL_ACCENT_BG, COL_BLUE, COL_BLUE_CORE)
-    )
-    canvas.rounded_rect(12, 448, 102, 24, 5, bt_bg, bt_border, 1.5)
-    canvas.text(63, 460, "BT Devices", bt_fg, size=12.0, bold=True, align="center")
-
     dot_col = COL_GREEN if connected else COL_AMBER
-    canvas.circle(132, 460, 5.5, dot_col)
+    canvas.circle(22, 460, 5.5, dot_col)
     if connected:
         bt_text = f"BT Connected  •  {host_name}" if host_name else "BT Connected"
         bt_col = COL_GREEN_CORE
@@ -77,14 +74,22 @@ def _draw_bottom_bar(
     max_chars = 36 if show_bt_actions else 52
     if len(bt_text) > max_chars:
         bt_text = bt_text[: max_chars - 1] + "…"
-    canvas.text(146, 460, bt_text, bt_col, size=13.5, bold=True)
+    canvas.text(36, 460, bt_text, bt_col, size=13.5, bold=True)
 
     if show_bt_actions:
-        canvas.rounded_rect(514, 448, 94, 24, 5, COL_KEY_BG, COL_BORDER, 1.5)
-        canvas.text(561, 460, "Refresh", COL_TEXT, size=12.5, bold=True, align="center")
+        canvas.rounded_rect(506, 448, 94, 24, 5, COL_KEY_BG, COL_BORDER, 1.5)
+        canvas.text(553, 460, "Refresh", COL_TEXT, size=12.5, bold=True, align="center")
 
-        canvas.rounded_rect(618, 448, 94, 24, 5, COL_ACCENT_BG, COL_BLUE, 1.5)
-        canvas.text(665, 460, "Done", COL_BLUE_CORE, size=12.5, bold=True, align="center")
+        canvas.rounded_rect(610, 448, 104, 24, 5, COL_ACCENT_BG, COL_BLUE, 1.5)
+        canvas.text(662, 460, "Done", COL_BLUE_CORE, size=12.5, bold=True, align="center")
+    else:
+        bt_bg, bt_border, bt_fg = (
+            (COL_BLUE, COL_BLUE_CORE, COL_TEXT)
+            if (bt_pressed or bt_active)
+            else (COL_ACCENT_BG, COL_BLUE, COL_BLUE_CORE)
+        )
+        canvas.rounded_rect(610, 448, 104, 24, 5, bt_bg, bt_border, 1.5)
+        canvas.text(662, 460, "BT Devices", bt_fg, size=12.0, bold=True, align="center")
 
     canvas.text(w - 14, 460, APP_VERSION, COL_BORDER, size=11.0, align="right")
 

@@ -29,6 +29,11 @@ def build_arg_parser():
     parser.add_argument("--sock", default="/tmp/carthing-hid.sock", help="Unix socket path for --ui sock")
     parser.add_argument("--no-evdev", action="store_true", help="Disable direct /dev/input/event* polling")
     parser.add_argument("--keep-bluez", action="store_true", help="Attach to running bluetoothd if present")
+    parser.add_argument(
+        "--ignore-back-btn",
+        action="store_true",
+        help="Let the host launcher (e.g. DeskThing) own the physical Back button; use on-screen MODE pill instead",
+    )
     parser.add_argument("--adapter", default="hci0", help="Bluetooth HCI adapter name (default: hci0)")
     return parser
 
@@ -44,6 +49,7 @@ def main(argv=None):
         ipc_sock=args.sock,
         enable_evdev=not args.no_evdev,
         keep_bluez=args.keep_bluez,
+        ignore_back_btn=args.ignore_back_btn,
         standalone=standalone,
     )
     try:
