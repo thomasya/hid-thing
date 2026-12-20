@@ -1,3 +1,3 @@
 """Spotify Car Thing standalone Bluetooth Classic HID controller package."""
 
-APP_VERSION = "v0.0.6"
+APP_VERSION = "v0.0.7"

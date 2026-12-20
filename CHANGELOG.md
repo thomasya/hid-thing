@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## v0.0.7
+- **DeskThing Back Button & Touch Fixes:** Added `--ignore-back-btn` (enabled automatically by `ecosystems/deskthing/server/index.js`) so DeskThing owns the physical Back button cleanly while the on-screen `MODE` pill switches HID modes, and deduplicated on-device touch events via `evdev_enabled` so taps never double-fire in DeskThing.
+- **Unified Bottom-Right `BT Devices` Layout:** Moved `BT Devices` (and `Refresh`/`Done` in BT Menu) to the bottom-right (`x=610..714`) across both Standalone and DeskThing, eliminating overlap with DeskThing's bottom-left overlay button and aligning the right strip pixel-for-pixel.
+- **Web Installer UI Polish (`web/`):** Reorganized Device & Installer actions into a balanced 2 + 3 card grid highlighting **Install / Update Standalone HID** and **Switch to DeskThing (Restore Chromium)** side-by-side with improved contrast and header pill alignment.
+- **Streamlined Documentation:** Trimmed `README.md`, `plan.md`, and `docs/` to latest status, highlighting Standalone vs DeskThing selection and one-click switching.
+
 ## v0.0.6
 - **DeskThing App (`ecosystems/deskthing/`):** Packaged Car Thing HID as an installable DeskThing v0.11 app (`hid-thing-deskthing-v0.0.6.zip`) where 100% of Bluetooth Classic HID, 2-finger gestures, and keyboard logic run natively on the Car Thing (`--ui ws-ipc --port 8766`), with a zero-build Chrome 69-compatible HTML5/CSS/JS HUD (`client/`) and a zero-dependency Node.js ES Module `worker_threads` ADB bootstrapper (`server/index.js`).
 - **Reliable BlueZ JustWorks Pairing (`bluetooth.py`):** Switched pairing agent startup to `bluetoothctl --agent NoInputNoOutput` and wait for `"Agent registered"` before sending `default-agent`, fixing a D-Bus startup race under DeskThing load that caused Windows PIN failures. Also stops stock `supervisord` `bluetoothd` cleanly before launching user-space HID mode.
