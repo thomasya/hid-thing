@@ -70,6 +70,39 @@ REL_WHEEL  = 0x08
 CONSUMER_VOL_UP   = 0x00E9
 CONSUMER_VOL_DOWN = 0x00EA
 
+# USB HID Keyboard Modifiers & Usage IDs
+MOD_LEFT_CTRL  = 0x01
+MOD_LEFT_SHIFT = 0x02
+MOD_LEFT_ALT   = 0x04
+MOD_LEFT_GUI   = 0x08
+
+HID_KEY_A, HID_KEY_B, HID_KEY_C, HID_KEY_D, HID_KEY_E = 0x04, 0x05, 0x06, 0x07, 0x08
+HID_KEY_F, HID_KEY_G, HID_KEY_H, HID_KEY_I, HID_KEY_J = 0x09, 0x0A, 0x0B, 0x0C, 0x0D
+HID_KEY_K, HID_KEY_L, HID_KEY_M, HID_KEY_N, HID_KEY_O = 0x0E, 0x0F, 0x10, 0x11, 0x12
+HID_KEY_P, HID_KEY_Q, HID_KEY_R, HID_KEY_S, HID_KEY_T = 0x13, 0x14, 0x15, 0x16, 0x17
+HID_KEY_U, HID_KEY_V, HID_KEY_W, HID_KEY_X, HID_KEY_Y = 0x18, 0x19, 0x1A, 0x1B, 0x1C
+HID_KEY_Z = 0x1D
+
+HID_KEY_1, HID_KEY_2, HID_KEY_3, HID_KEY_4, HID_KEY_5 = 0x1E, 0x1F, 0x20, 0x21, 0x22
+HID_KEY_6, HID_KEY_7, HID_KEY_8, HID_KEY_9, HID_KEY_0 = 0x23, 0x24, 0x25, 0x26, 0x27
+
+HID_KEY_ENTER      = 0x28
+HID_KEY_ESC        = 0x29
+HID_KEY_BACKSPACE  = 0x2A
+HID_KEY_TAB        = 0x2B
+HID_KEY_SPACE      = 0x2C
+HID_KEY_MINUS      = 0x2D
+HID_KEY_EQUAL      = 0x2E
+HID_KEY_LEFTBRACE  = 0x2F
+HID_KEY_RIGHTBRACE = 0x30
+HID_KEY_SEMICOLON  = 0x33
+HID_KEY_APOSTROPHE = 0x34
+HID_KEY_COMMA      = 0x36
+HID_KEY_DOT        = 0x37
+HID_KEY_SLASH      = 0x38
+HID_KEY_RIGHT      = 0x4F
+HID_KEY_LEFT       = 0x50
+
 
 class CarThingHID:
     def __init__(self, adapter="hci0"):
@@ -99,7 +132,7 @@ class CarThingHID:
         self.sens_y = 1.3
         self.deadzone_px = 1             # Reduced deadzone for instant response
 
-        # Touch Tracking
+        # Touch Tracking & Keyboard State
         self.touch_active = False
         self.last_x = None
         self.last_y = None
@@ -107,6 +140,14 @@ class CarThingHID:
         self.touch_start_time = 0
         self.has_moved = False
         self.held_mouse_buttons = 0
+
+        self.kbd_shift = False
+        self.kbd_symbols = False
+        self.kbd_ctrl = False
+        self.kbd_alt = False
+        self.kbd_gui = False
+        self.kbd_pressed_idx = None
+        self.kbd_keys = self._build_kbd_layout()
 
         # Input Node FDs
         self.fd_touch = None
@@ -118,6 +159,91 @@ class CarThingHID:
         print("=" * 68, flush=True)
         print("    SPOTIFY CAR THING BLUETOOTH HID CONTROLLER (V4)", flush=True)
         print("=" * 68, flush=True)
+
+    def _build_kbd_layout(self):
+        keys = []
+        w_std, h = 60, 80
+
+        row1 = [
+            ("Q", "1", HID_KEY_Q, HID_KEY_1, 0),
+            ("W", "2", HID_KEY_W, HID_KEY_2, 0),
+            ("E", "3", HID_KEY_E, HID_KEY_3, 0),
+            ("R", "4", HID_KEY_R, HID_KEY_4, 0),
+            ("T", "5", HID_KEY_T, HID_KEY_5, 0),
+            ("Y", "6", HID_KEY_Y, HID_KEY_6, 0),
+            ("U", "7", HID_KEY_U, HID_KEY_7, 0),
+            ("I", "8", HID_KEY_I, HID_KEY_8, 0),
+            ("O", "9", HID_KEY_O, HID_KEY_9, 0),
+            ("P", "0", HID_KEY_P, HID_KEY_0, 0),
+            ("DEL", "DEL", HID_KEY_BACKSPACE, HID_KEY_BACKSPACE, 0, 110),
+        ]
+        x, y = 10, 55
+        for item in row1:
+            w = item[5] if len(item) > 5 else w_std
+            keys.append({"rect": (x, y, w, h), "label": item[0], "sym": item[1], "key": item[2], "sym_key": item[3], "sym_mod": item[4]})
+            x += w + 8
+
+        row2 = [
+            ("A", "!", HID_KEY_A, HID_KEY_1, MOD_LEFT_SHIFT),
+            ("S", "@", HID_KEY_S, HID_KEY_2, MOD_LEFT_SHIFT),
+            ("D", "#", HID_KEY_D, HID_KEY_3, MOD_LEFT_SHIFT),
+            ("F", "$", HID_KEY_F, HID_KEY_4, MOD_LEFT_SHIFT),
+            ("G", "%", HID_KEY_G, HID_KEY_5, MOD_LEFT_SHIFT),
+            ("H", "^", HID_KEY_H, HID_KEY_6, MOD_LEFT_SHIFT),
+            ("J", "&", HID_KEY_J, HID_KEY_7, MOD_LEFT_SHIFT),
+            ("K", "*", HID_KEY_K, HID_KEY_8, MOD_LEFT_SHIFT),
+            ("L", "(", HID_KEY_L, HID_KEY_9, MOD_LEFT_SHIFT),
+            ("ENTER", "ENTER", HID_KEY_ENTER, HID_KEY_ENTER, 0, 140),
+        ]
+        x, y = 25, 145
+        for item in row2:
+            w = item[5] if len(item) > 5 else w_std
+            keys.append({"rect": (x, y, w, h), "label": item[0], "sym": item[1], "key": item[2], "sym_key": item[3], "sym_mod": item[4]})
+            x += w + 8
+
+        y = 235
+        keys.append({"rect": (10, y, 90, h), "label": "SHIFT", "sym": "SHIFT", "action": "toggle_shift"})
+        row3 = [
+            ("Z", ")", HID_KEY_Z, HID_KEY_0, MOD_LEFT_SHIFT),
+            ("X", "-", HID_KEY_X, HID_KEY_MINUS, 0),
+            ("C", "+", HID_KEY_C, HID_KEY_EQUAL, MOD_LEFT_SHIFT),
+            ("V", "=", HID_KEY_V, HID_KEY_EQUAL, 0),
+            ("B", "[", HID_KEY_B, HID_KEY_LEFTBRACE, 0),
+            ("N", "]", HID_KEY_N, HID_KEY_RIGHTBRACE, 0),
+            ("M", ";", HID_KEY_M, HID_KEY_SEMICOLON, 0),
+            (",", ":", HID_KEY_COMMA, HID_KEY_SEMICOLON, MOD_LEFT_SHIFT),
+            (".", "\"", HID_KEY_DOT, HID_KEY_APOSTROPHE, MOD_LEFT_SHIFT),
+            ("?", "/", HID_KEY_SLASH, HID_KEY_SLASH, 0),
+        ]
+        x = 108
+        for item in row3:
+            keys.append({"rect": (x, y, w_std, h), "label": item[0], "sym": item[1], "key": item[2], "sym_key": item[3], "sym_mod": item[4]})
+            x += w_std + 8
+
+        y = 325
+        keys.append({"rect": (10, y, 70, h), "label": "123", "sym": "ABC", "action": "toggle_sym"})
+        keys.append({"rect": (88, y, 65, h), "label": "CTRL", "sym": "CTRL", "action": "toggle_ctrl"})
+        keys.append({"rect": (161, y, 65, h), "label": "ALT", "sym": "ALT", "action": "toggle_alt"})
+        keys.append({"rect": (234, y, 320, h), "label": "SPACE", "sym": "SPACE", "key": HID_KEY_SPACE, "sym_key": HID_KEY_SPACE, "sym_mod": 0})
+        keys.append({"rect": (562, y, 65, h), "label": "WIN", "sym": "WIN", "action": "toggle_gui"})
+        keys.append({"rect": (635, y, 75, h), "label": "TAB", "sym": "TAB", "key": HID_KEY_TAB, "sym_key": HID_KEY_TAB, "sym_mod": 0})
+        keys.append({"rect": (718, y, 70, h), "label": "ESC", "sym": "ESC", "key": HID_KEY_ESC, "sym_key": HID_KEY_ESC, "sym_mod": 0})
+
+        keys.append({"rect": (580, 14, 210, 30), "label": "TOUCHPAD", "sym": "TOUCHPAD", "action": "toggle_mode"})
+        return keys
+
+    def _sync_kbd_ui(self, action=None):
+        self._ui_update(
+            action=action,
+            kbd_state={
+                "shift": self.kbd_shift,
+                "symbols": self.kbd_symbols,
+                "ctrl": self.kbd_ctrl,
+                "alt": self.kbd_alt,
+                "gui": self.kbd_gui,
+                "pressed": self.kbd_pressed_idx,
+            },
+        )
 
     def _ui_update(self, **kwargs):
         if self.ui:
@@ -132,6 +258,8 @@ class CarThingHID:
             self.ui = WaylandUI()
             if not self.ui.start():
                 self.ui = None
+            else:
+                self.ui.update_state(kbd_keys=self.kbd_keys)
         except Exception as e:
             print(f"      [!] UI load notice: {e}", flush=True)
             self.ui = None
@@ -539,6 +667,7 @@ class CarThingHID:
             c = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP)
             c.settimeout(2.0)
             c.connect((target_mac, L2CAP_PSM_CONTROL))
+            c.settimeout(None)
             self.c_ctrl = c
             self.paired_host_mac = target_mac
             t_ctrl = threading.Thread(target=self._control_handler, args=(self.c_ctrl,), daemon=True)
@@ -547,6 +676,7 @@ class CarThingHID:
             i = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP)
             i.settimeout(2.0)
             i.connect((target_mac, L2CAP_PSM_INTERRUPT))
+            i.settimeout(None)
             self.c_intr = i
 
             self.is_connected = True
@@ -589,18 +719,26 @@ class CarThingHID:
         except Exception:
             self.is_connected = False
 
+    def send_keyboard(self, modifiers=0, keycode=0):
+        if not self.is_connected or not self.c_intr:
+            return
+        down = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, modifiers & 0xFF, 0x00, keycode & 0xFF, 0, 0, 0, 0, 0])
+        up   = bytes([HID_PREFIX_DATA_INPUT, REPORT_ID_KEYBOARD, 0, 0, 0, 0, 0, 0, 0, 0])
+        try:
+            self.c_intr.send(down)
+            time.sleep(0.015)
+            self.c_intr.send(up)
+        except Exception:
+            self.is_connected = False
+
     def parse_events(self, data):
         events = []
-        if len(data) >= 24 and len(data) % 24 == 0:
-            for off in range(0, len(data), 24):
-                sec, usec, ev_type, code, val = struct.unpack_from("=qqHHi", data, off)
-                events.append((ev_type, code, val))
-            return events
-        if len(data) >= 16 and len(data) % 16 == 0:
-            for off in range(0, len(data), 16):
-                sec, usec, ev_type, code, val = struct.unpack_from("=iiHHi", data, off)
-                events.append((ev_type, code, val))
-            return events
+        ev_fmt = "=llHHi"
+        ev_size = struct.calcsize(ev_fmt)
+        n = len(data) - (len(data) % ev_size)
+        for off in range(0, n, ev_size):
+            sec, usec, ev_type, code, val = struct.unpack_from(ev_fmt, data, off)
+            events.append((ev_type, code, val))
         return events
 
     def handle_touch_down(self):
@@ -609,9 +747,85 @@ class CarThingHID:
         self.last_touch_time = self.touch_start_time
         self.has_moved = False
 
+    def _hit_test_kbd(self, raw_x, raw_y):
+        # Landscape 800x480: px = raw_y (0..799), py = 479 - raw_x (0..479)
+        px = raw_y
+        py = 479 - raw_x
+        for idx, k in enumerate(self.kbd_keys):
+            x, y, w, h = k["rect"]
+            if x <= px <= x + w and y <= py <= y + h:
+                return idx
+        return None
+
+    def _fire_kbd_key(self, idx):
+        k = self.kbd_keys[idx]
+        action = k.get("action")
+        if action == "toggle_shift":
+            self.kbd_shift = not self.kbd_shift
+            self._sync_kbd_ui(action="SHIFT ON" if self.kbd_shift else "SHIFT OFF")
+            return
+        if action == "toggle_sym":
+            self.kbd_symbols = not self.kbd_symbols
+            self._sync_kbd_ui(action="SYMBOLS" if self.kbd_symbols else "LETTERS")
+            return
+        if action == "toggle_ctrl":
+            self.kbd_ctrl = not self.kbd_ctrl
+            self._sync_kbd_ui(action="CTRL ON" if self.kbd_ctrl else "CTRL OFF")
+            return
+        if action == "toggle_alt":
+            self.kbd_alt = not self.kbd_alt
+            self._sync_kbd_ui(action="ALT ON" if self.kbd_alt else "ALT OFF")
+            return
+        if action == "toggle_gui":
+            self.kbd_gui = not self.kbd_gui
+            self._sync_kbd_ui(action="WIN ON" if self.kbd_gui else "WIN OFF")
+            return
+        if action == "toggle_mode":
+            self.toggle_mode()
+            return
+
+        mods = 0
+        if self.kbd_ctrl:  mods |= MOD_LEFT_CTRL
+        if self.kbd_shift: mods |= MOD_LEFT_SHIFT
+        if self.kbd_alt:   mods |= MOD_LEFT_ALT
+        if self.kbd_gui:   mods |= MOD_LEFT_GUI
+
+        if self.kbd_symbols:
+            keycode = k.get("sym_key", 0)
+            mods |= k.get("sym_mod", 0)
+            lbl = k.get("sym", k["label"])
+        else:
+            keycode = k.get("key", 0)
+            if k["label"] == "?":
+                mods |= MOD_LEFT_SHIFT
+            lbl = k["label"]
+            if len(lbl) == 1 and lbl.isalpha():
+                lbl = lbl.upper() if self.kbd_shift else lbl.lower()
+
+        if keycode:
+            print(f"[*] [Key] {lbl} (mods=0x{mods:02x}, code=0x{keycode:02x})")
+            self.send_keyboard(mods, keycode)
+
+        # Auto-release sticky modifiers after key press
+        self.kbd_shift = False
+        self.kbd_ctrl = False
+        self.kbd_alt = False
+        self.kbd_gui = False
+        self._sync_kbd_ui(action=f"Key: {lbl}")
+
     def handle_touch_motion(self, raw_x, raw_y):
         now = time.time()
         self.last_touch_time = now
+
+        if self.mode == "horizontal":
+            idx = self._hit_test_kbd(raw_x, raw_y)
+            self._ui_update(touch_active=True, touch_pos=(raw_x, raw_y))
+            if idx != self.kbd_pressed_idx:
+                lbl = self.kbd_keys[idx]["label"] if idx is not None else "NONE"
+                print(f"[*] [Kbd Touch] Raw=({raw_x}, {raw_y}) -> Kbd=({raw_y}, {479 - raw_x}) -> {lbl}", flush=True)
+                self.kbd_pressed_idx = idx
+                self._sync_kbd_ui()
+            return
 
         if self.last_x is None or self.last_y is None:
             self.last_x = raw_x
@@ -621,17 +835,11 @@ class CarThingHID:
         dx_raw = raw_x - self.last_x
         dy_raw = raw_y - self.last_y
 
-        if self.mode == "vertical_dial_top":
-            # Vertical (Dial at Top, Buttons 1-4 on Left):
-            # Native tlsc6x_dbg is portrait 480x800 (+X toward buttons 1-4, +Y toward dial)
-            # Physical swipe Right = -dx_raw, Physical swipe Down = -dy_raw
-            dx = -dx_raw * self.sens_x
-            dy = -dy_raw * self.sens_y
-        else:
-            # Horizontal (Dial on Right, Buttons 1-4 on Top):
-            # Physical swipe Right = +dy_raw, Physical swipe Down = -dx_raw
-            dx = dy_raw * self.sens_x
-            dy = -dx_raw * self.sens_y
+        # Vertical (Dial at Top, Buttons 1-4 on Left):
+        # Native tlsc6x_dbg is portrait 480x800 (+X toward buttons 1-4, +Y toward dial)
+        # Physical swipe Right = -dx_raw, Physical swipe Down = -dy_raw
+        dx = -dx_raw * self.sens_x
+        dy = -dy_raw * self.sens_y
 
         self._ui_update(touch_active=True, touch_pos=(raw_x, raw_y))
 
@@ -649,10 +857,23 @@ class CarThingHID:
     def handle_touch_up(self):
         if not self.touch_active:
             return
+        if self.mode == "horizontal":
+            idx = self.kbd_pressed_idx
+            self.kbd_pressed_idx = None
+            self.touch_active = False
+            self.last_x = None
+            self.last_y = None
+            self._ui_update(touch_active=False)
+            if idx is not None:
+                self._fire_kbd_key(idx)
+            else:
+                self._sync_kbd_ui()
+            return
+
         duration_ms = (time.time() - self.touch_start_time) * 1000.0
         if (not self.has_moved) and duration_ms < 300.0:
             print("[*] [Touch Tap] -> Mouse Left Click")
-            self._ui_update(action="LEFT CLICK")
+            self._ui_update(left_click=True)
             self.send_mouse(buttons=0x01, dx=0, dy=0, wheel=0)
             time.sleep(0.02)
             self.send_mouse(buttons=0x00, dx=0, dy=0, wheel=0)
@@ -664,12 +885,13 @@ class CarThingHID:
     def toggle_mode(self):
         if self.mode == "vertical_dial_top":
             self.mode = "horizontal"
-            print("\n[*] Mode switched -> HORIZONTAL (Landscape 800x480)\n")
-            self._ui_update(mode=self.mode, action="HORIZONTAL")
+            print("\n[*] Mode switched -> HORIZONTAL KEYBOARD (Landscape 800x480)\n")
+            self._ui_update(mode=self.mode, action="KEYBOARD")
         else:
             self.mode = "vertical_dial_top"
-            print("\n[*] Mode switched -> VERTICAL (Dial at Top, 480x800)\n")
-            self._ui_update(mode=self.mode, action="VERTICAL")
+            self.kbd_pressed_idx = None
+            print("\n[*] Mode switched -> VERTICAL TRACKPAD (Dial at Top, 480x800)\n")
+            self._ui_update(mode=self.mode, action="TRACKPAD")
 
     def run(self):
         try:
@@ -684,6 +906,7 @@ class CarThingHID:
 
         curr_raw_x = None
         curr_raw_y = None
+        touch_dirty = False
         last_outbound_attempt = 0
 
         while self.running:
@@ -715,59 +938,91 @@ class CarThingHID:
                             if ev_type == EV_ABS:
                                 if code in (ABS_MT_POSITION_X, ABS_X):
                                     curr_raw_x = val
+                                    touch_dirty = True
                                 elif code in (ABS_MT_POSITION_Y, ABS_Y):
                                     curr_raw_y = val
+                                    touch_dirty = True
                                 elif code == ABS_MT_TRACKING_ID:
                                     if val >= 0:
                                         self.handle_touch_down()
                                     else:
                                         self.handle_touch_up()
+                                        touch_dirty = False
                             elif ev_type == EV_KEY and code == BTN_TOUCH:
                                 if val == 1: self.handle_touch_down()
-                                else: self.handle_touch_up()
+                                else:
+                                    self.handle_touch_up()
+                                    touch_dirty = False
                             elif ev_type == EV_SYN:
-                                if curr_raw_x is not None and curr_raw_y is not None:
+                                if touch_dirty and curr_raw_x is not None and curr_raw_y is not None:
                                     if not self.touch_active:
                                         self.handle_touch_down()
                                     self.handle_touch_motion(curr_raw_x, curr_raw_y)
+                                    touch_dirty = False
 
-                        # Rotary Dial (/dev/input/event1 - REL_HWHEEL / REL_DIAL)
+# Rotary Dial (/dev/input/event1 - REL_HWHEEL / REL_DIAL)
                         elif dev_kind == "dial":
                             if ev_type == EV_REL:
-                                wheel_step = 1 if val > 0 else -1
-                                label = "SCROLL UP" if wheel_step > 0 else "SCROLL DOWN"
-                                print(f"[*] [Dial Turn] val={val} -> {label}")
-                                self._ui_update(action=label)
-                                self.send_mouse(buttons=self.held_mouse_buttons, dx=0, dy=0, wheel=wheel_step)
+                                if self.mode == "horizontal":
+                                    if val > 0:
+                                        print("[*] [Dial Turn] -> RIGHT ARROW")
+                                        self._ui_update(action="RIGHT")
+                                        self.send_keyboard(0, HID_KEY_RIGHT)
+                                    else:
+                                        print("[*] [Dial Turn] -> LEFT ARROW")
+                                        self._ui_update(action="LEFT")
+                                        self.send_keyboard(0, HID_KEY_LEFT)
+                                else:
+                                    wheel_step = -1 if val > 0 else 1
+                                    label = "SCROLL UP" if wheel_step > 0 else "SCROLL DOWN"
+                                    print(f"[*] [Dial Turn] val={val} -> {label}")
+                                    self._ui_update(action=label)
+                                    self.send_mouse(buttons=self.held_mouse_buttons, dx=0, dy=0, wheel=wheel_step)
 
                         # Hardware Buttons (/dev/input/event0)
                         elif dev_kind == "buttons":
                             if ev_type == EV_KEY:
                                 if code in (KEY_ENTER, BTN_0):
-                                    # Rotary Dial Click -> Middle Mouse Button
-                                    if val == 1:
-                                        print("[*] [Dial Press] -> Middle Click Down")
-                                        self._ui_update(action="MIDDLE CLICK")
-                                        self.held_mouse_buttons |= 0x04
-                                        self.send_mouse(buttons=self.held_mouse_buttons)
+                                    if self.mode == "horizontal":
+                                        if val == 1:
+                                            print("[*] [Dial Press] -> ENTER")
+                                            self._ui_update(action="ENTER")
+                                            self.send_keyboard(0, HID_KEY_ENTER)
                                     else:
-                                        print("[*] [Dial Release] -> Middle Click Up")
-                                        self.held_mouse_buttons &= ~0x04
-                                        self.send_mouse(buttons=self.held_mouse_buttons)
-                                elif code in (KEY_BACK, KEY_BACKSPACE) and val == 1:
+                                        # Rotary Dial Click -> Middle Mouse Button
+                                        if val == 1:
+                                            print("[*] [Dial Press] -> Middle Click Down")
+                                            self._ui_update(action="MIDDLE CLICK")
+                                            self.held_mouse_buttons |= 0x04
+                                            self.send_mouse(buttons=self.held_mouse_buttons)
+                                        else:
+                                            print("[*] [Dial Release] -> Middle Click Up")
+                                            self.held_mouse_buttons &= ~0x04
+                                            self.send_mouse(buttons=self.held_mouse_buttons)
+                                elif code in (1, KEY_BACK, KEY_BACKSPACE) and val == 1:
                                     self.toggle_mode()
                                 elif code == KEY_1 and val == 1:
-                                    print("[*] [Preset 1] -> Left Click")
-                                    self._ui_update(action="LEFT CLICK")
-                                    self.send_mouse(buttons=0x01)
-                                    time.sleep(0.02)
-                                    self.send_mouse(buttons=0x00)
+                                    if self.mode == "horizontal":
+                                        print("[*] [Preset 1] -> ESC")
+                                        self._ui_update(action="ESC")
+                                        self.send_keyboard(0, HID_KEY_ESC)
+                                    else:
+                                        print("[*] [Preset 1] -> Left Click")
+                                        self._ui_update(left_click=True)
+                                        self.send_mouse(buttons=0x01)
+                                        time.sleep(0.02)
+                                        self.send_mouse(buttons=0x00)
                                 elif code == KEY_2 and val == 1:
-                                    print("[*] [Preset 2] -> Right Click")
-                                    self._ui_update(action="RIGHT CLICK")
-                                    self.send_mouse(buttons=0x02)
-                                    time.sleep(0.02)
-                                    self.send_mouse(buttons=0x00)
+                                    if self.mode == "horizontal":
+                                        print("[*] [Preset 2] -> TAB")
+                                        self._ui_update(action="TAB")
+                                        self.send_keyboard(0, HID_KEY_TAB)
+                                    else:
+                                        print("[*] [Preset 2] -> Right Click")
+                                        self._ui_update(action="RIGHT CLICK")
+                                        self.send_mouse(buttons=0x02)
+                                        time.sleep(0.02)
+                                        self.send_mouse(buttons=0x00)
                                 elif code == KEY_3 and val == 1:
                                     print("[*] [Preset 3] -> Volume Down")
                                     self._ui_update(action="VOL -")
